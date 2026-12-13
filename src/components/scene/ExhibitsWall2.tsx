@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import type { ExhibitStation, StationId } from '../../types/museum';
+import type { ExhibitStation, LightingMode, StationId } from '../../types/museum';
 import { FramedArtwork } from './FramedArtwork';
 import { StationHotspot } from './StationHotspot';
 
 interface ExhibitsWall2Props {
   stations: ExhibitStation[];
   activeStationId: StationId | null;
+  lightingMode: LightingMode;
+  showMarkers: boolean;
   hideLabels: boolean;
   highContrast: boolean;
   onSelectStation: (id: StationId) => void;
@@ -15,6 +17,8 @@ interface ExhibitsWall2Props {
 export function ExhibitsWall2({
   stations,
   activeStationId,
+  lightingMode,
+  showMarkers,
   hideLabels,
   highContrast,
   onSelectStation,
@@ -28,12 +32,13 @@ export function ExhibitsWall2({
     <group>
       {/* Left: Station 3 - Jacques-Louis David: Der Tod des Sokrates */}
       <FramedArtwork
-        position={[-3.1, 2.15, -5.0]}
+        position={[-3.15, 2.15, -5.0]}
         rotationY={0}
         width={2.16}
         height={1.44}
         imageUrl={david.imageUrl}
         fallbackKey={david.fallbackKey}
+        lightingMode={lightingMode}
         onClick={() => onSelectStation(david.id)}
       />
       <StationHotspot
@@ -41,7 +46,7 @@ export function ExhibitsWall2({
         number={david.number}
         label={david.shortTitle}
         active={activeStationId === david.id}
-        hideLabels={hideLabels}
+        visible={showMarkers && !hideLabels}
         highContrast={highContrast}
         onSelect={() => onSelectStation(david.id)}
       />
@@ -61,20 +66,22 @@ export function ExhibitsWall2({
           height={1.44}
           imageUrl={null}
           fallbackKey="wall-text-board"
+          lightingMode={lightingMode}
           onClick={onOpenWallText}
-          frameColor={wallTextHovered ? '#DFBE78' : '#B8965A'}
+          frameColor={wallTextHovered ? '#E2C078' : '#B8965A'}
           hasMatte={false}
         />
       </group>
 
       {/* Right: Station 4 - Angelika Kauffmann: Die Trauer des Telemach */}
       <FramedArtwork
-        position={[3.1, 2.15, -5.0]}
+        position={[3.15, 2.15, -5.0]}
         rotationY={0}
         width={1.96}
         height={1.44}
         imageUrl={kauffmann.imageUrl}
         fallbackKey={kauffmann.fallbackKey}
+        lightingMode={lightingMode}
         onClick={() => onSelectStation(kauffmann.id)}
       />
       <StationHotspot
@@ -82,7 +89,7 @@ export function ExhibitsWall2({
         number={kauffmann.number}
         label={kauffmann.shortTitle}
         active={activeStationId === kauffmann.id}
-        hideLabels={hideLabels}
+        visible={showMarkers && !hideLabels}
         highContrast={highContrast}
         onSelect={() => onSelectStation(kauffmann.id)}
       />

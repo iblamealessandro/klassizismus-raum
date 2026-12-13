@@ -51,10 +51,10 @@ export function BottomStationBar({
     >
       {/* Quick Station Number Strip (1 to 9) */}
       <div
-        className={`flex flex-wrap items-center justify-center gap-1 rounded-2xl border px-2.5 py-1.5 shadow-lg backdrop-blur-md pointer-events-auto ${
+        className={`flex flex-wrap items-center justify-center gap-1 rounded-2xl border px-2.5 py-1.5 shadow-lg pointer-events-auto ${
           highContrast
             ? 'border-black bg-white text-black'
-            : 'border-[#B8965A]/40 bg-[#F7F4EE]/92 text-[#181B20]'
+            : 'border-[#B8965A]/45 bg-[#F7F4EE] text-[#181B20]'
         }`}
       >
         <span className="px-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#8A6D38]">
@@ -68,7 +68,7 @@ export function BottomStationBar({
               type="button"
               onClick={() => onSelectStation(station.id)}
               title={`Station ${station.number}: ${station.shortTitle}`}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold cursor-pointer ${
                 isCurrent ? pillActive : pillBase
               }`}
             >

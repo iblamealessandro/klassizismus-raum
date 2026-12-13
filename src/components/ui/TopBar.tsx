@@ -1,9 +1,10 @@
 import {
   BookOpen,
-  ChevronUp,
   ChevronDown,
+  ChevronUp,
   Contrast,
   Eye,
+  EyeOff,
   Flame,
   Map,
   QrCode,
@@ -14,28 +15,28 @@ import type { LightingMode } from '../../types/museum';
 interface TopBarProps {
   collapsed: boolean;
   lightingMode: LightingMode;
-  simpleLanguage: boolean;
   highContrast: boolean;
+  showMarkers: boolean;
   onToggleCollapse: () => void;
   onOpenWallText: () => void;
-  onOpenActionPlan: () => void;
+  onOpenFloorPlan: () => void;
   onOpenAnalogDigital: () => void;
   onToggleLighting: () => void;
-  onToggleSimpleLanguage: () => void;
+  onToggleMarkers: () => void;
   onToggleHighContrast: () => void;
 }
 
 export function TopBar({
   collapsed,
   lightingMode,
-  simpleLanguage,
   highContrast,
+  showMarkers,
   onToggleCollapse,
   onOpenWallText,
-  onOpenActionPlan,
+  onOpenFloorPlan,
   onOpenAnalogDigital,
   onToggleLighting,
-  onToggleSimpleLanguage,
+  onToggleMarkers,
   onToggleHighContrast,
 }: TopBarProps) {
   const baseBtn = highContrast
@@ -63,7 +64,6 @@ export function TopBar({
 
   return (
     <header className="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-      {/* Left: Brand & Exhibition Actions */}
       <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
         <div
           className={`hidden md:flex items-center gap-2 rounded-xl border px-3.5 py-2 shadow-md backdrop-blur-md ${
@@ -89,11 +89,11 @@ export function TopBar({
 
         <button
           type="button"
-          onClick={onOpenActionPlan}
+          onClick={onOpenFloorPlan}
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold shadow-md backdrop-blur-md transition-colors cursor-pointer ${baseBtn}`}
         >
           <Map className="h-4 w-4 text-[#8A6D38]" />
-          <span>Handlungsplan & Grundriss</span>
+          <span>Raumgrundriss</span>
         </button>
 
         <button
@@ -106,12 +106,11 @@ export function TopBar({
         </button>
       </div>
 
-      {/* Right: Lighting & Accessibility Toggles */}
       <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
         <button
           type="button"
           onClick={onToggleLighting}
-          title="Zwischen Tageslicht im Museum und abendlichem Kerzensalon wechseln"
+          title="Zwischen Tageslicht und Abendlichem Salon wechseln"
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold shadow-md backdrop-blur-md transition-colors cursor-pointer ${
             lightingMode === 'candlelight' ? activeBtn : baseBtn
           }`}
@@ -124,21 +123,26 @@ export function TopBar({
           ) : (
             <>
               <Flame className="h-4 w-4 text-[#F2B857]" />
-              <span>Abendlicht</span>
+              <span>Abendlicher Salon</span>
             </>
           )}
         </button>
 
         <button
           type="button"
-          onClick={onToggleSimpleLanguage}
-          aria-pressed={simpleLanguage}
+          onClick={onToggleMarkers}
+          aria-pressed={showMarkers}
+          title="Stationsmarker im 3D-Raum ein- oder ausblenden"
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold shadow-md backdrop-blur-md transition-colors cursor-pointer ${
-            simpleLanguage ? activeBtn : baseBtn
+            !showMarkers ? activeBtn : baseBtn
           }`}
         >
-          <Eye className="h-4 w-4" />
-          <span>Einfache Sprache</span>
+          {showMarkers ? (
+            <Eye className="h-4 w-4 text-[#8A6D38]" />
+          ) : (
+            <EyeOff className="h-4 w-4" />
+          )}
+          <span>Marker</span>
         </button>
 
         <button
@@ -150,7 +154,7 @@ export function TopBar({
           }`}
         >
           <Contrast className="h-4 w-4" />
-          <span className="hidden sm:inline">Hoher Kontrast & Große Schrift</span>
+          <span className="hidden sm:inline">Große Schrift & Kontrast</span>
           <span className="sm:hidden">Kontrast</span>
         </button>
 

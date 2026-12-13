@@ -3,18 +3,15 @@ import {
   EXHIBITION_SUBTITLE,
   EXHIBITION_TITLE,
   TRANSPARENCY_NOTICE,
-  TRANSPARENCY_NOTICE_SIMPLE,
 } from '../../data/museumData';
 
 interface IntroOverlayProps {
-  simpleLanguage: boolean;
   highContrast: boolean;
   onEnterSalon: () => void;
   onStartTour: () => void;
 }
 
 export function IntroOverlay({
-  simpleLanguage,
   highContrast,
   onEnterSalon,
   onStartTour,
@@ -40,9 +37,7 @@ export function IntroOverlay({
 
         <h1
           id="intro-title"
-          className={`mt-3 font-serif-museum font-semibold leading-tight ${
-            highContrast ? 'text-3xl sm:text-4xl' : 'text-3xl sm:text-4xl'
-          }`}
+          className="mt-3 font-serif-museum font-semibold leading-tight text-3xl sm:text-4xl"
         >
           {EXHIBITION_TITLE}
         </h1>
@@ -55,7 +50,6 @@ export function IntroOverlay({
           {EXHIBITION_SUBTITLE}
         </p>
 
-        {/* Mandatory Transparency Notice */}
         <div
           className={`mt-5 rounded-xl border p-4 ${
             highContrast
@@ -67,9 +61,7 @@ export function IntroOverlay({
             <Info className="h-4 w-4 shrink-0 text-[#8A6D38]" />
             <span>Hinweis: Didaktische Rekonstruktion</span>
           </div>
-          <p className="mt-1.5 text-xs sm:text-sm leading-relaxed">
-            {simpleLanguage ? TRANSPARENCY_NOTICE_SIMPLE : TRANSPARENCY_NOTICE}
-          </p>
+          <p className="mt-1.5 text-xs sm:text-sm leading-relaxed">{TRANSPARENCY_NOTICE}</p>
         </div>
 
         <div className="mt-6 flex flex-col sm:flex-row gap-3">
@@ -105,7 +97,7 @@ export function IntroOverlay({
             highContrast ? 'text-black' : 'text-[#4A5D6A]'
           }`}
         >
-          Steuerung im Raum: Maus zum Umschauen, Mausrad zum Zoomen, WASD zum Bewegen, Pfeiltasten für Stationen.
+          Steuerung im Salon: Linke Maustaste ziehen zum freien 360-Grad-Umschauen, Mausrad für Detail-Zoom, WASD oder Pfeiltasten sowie Klick auf das Parkett zum Gehen.
         </p>
       </div>
     </div>

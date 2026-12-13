@@ -1,5 +1,5 @@
-import { ArrowRight, Layers, QrCode, X } from 'lucide-react';
-import { ANALOG_DIGITAL_ITEMS } from '../../data/museumData';
+import { ArrowRight, Box, ExternalLink, Layers, QrCode, X } from 'lucide-react';
+import { ANALOG_DIGITAL_ITEMS, MODEL_CREDITS } from '../../data/museumData';
 
 interface AnalogDigitalModalProps {
   highContrast: boolean;
@@ -37,7 +37,7 @@ export function AnalogDigitalModal({
             <QrCode className="h-5 w-5 text-[#8A6D38]" />
             <div>
               <div className="text-xs font-bold uppercase tracking-[0.16em] text-[#8A6D38]">
-                Vermittlungskonzept
+                Vermittlungskonzept & Quellen
               </div>
               <h2
                 id="analog-digital-title"
@@ -60,7 +60,7 @@ export function AnalogDigitalModal({
 
         <div className="flex-1 overflow-y-auto museum-scroll p-6 space-y-4">
           <p className="text-sm sm:text-base leading-relaxed text-[#4A5D6A]">
-            Ein moderner Ausstellungsraum verbindet haptisches Entdecken vor Ort mit barrierefreien digitalen Werkzeugen. So funktioniert das Zusammenspiel in unserem Salon:
+            Ein moderner Ausstellungsraum verbindet haptisches Entdecken vor Ort mit klaren digitalen Werkzeugen. So funktioniert das Zusammenspiel in unserem Salon:
           </p>
 
           <div className="space-y-3">
@@ -90,6 +90,32 @@ export function AnalogDigitalModal({
                 </div>
               </div>
             ))}
+          </div>
+
+          <div className="rounded-xl border border-[#B8965A]/35 bg-white/80 p-4 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#8A6D38]">
+              <Box className="h-4 w-4" />
+              <span>3D-Scans & Digitale Sammlungsquellen (CC0 & CC BY)</span>
+            </div>
+            <ul className="space-y-1.5 text-xs leading-relaxed text-[#4A5D6A]">
+              {MODEL_CREDITS.map((credit) => (
+                <li key={credit.title} className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span>
+                    <strong className="text-[#181B20]">{credit.title}</strong> ({credit.author},{' '}
+                    {credit.license})
+                  </span>
+                  <a
+                    href={credit.source}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-[#4A5D6A] underline underline-offset-2 hover:text-[#181B20]"
+                  >
+                    <span>Quelle</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B8965A]/45 bg-[#EDE7DC]/80 p-4">

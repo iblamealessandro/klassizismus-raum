@@ -1,13 +1,18 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { MeshReflectorMaterial } from '@react-three/drei';
+import type { ThreeEvent } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { LightingMode } from '../../types/museum';
+import { usePbrTextureSet } from '../../utils/pbrTextures';
 import { getProceduralCanvasTexture } from '../../utils/proceduralTextures';
 
 interface RoomArchitectureProps {
+  lightingMode: LightingMode;
   onSelectCeiling: () => void;
-  onSelectWallText: () => void;
-  highContrast: boolean;
+  onWalkToFloorPoint: (point: [number, number, number]) => void;
 }
 
-const WALL_COLOR = '#566873';
+const WALL_COLOR = '#495D69';
 const TRIM_COLOR = '#EDE7DC';
 const CEILING_COLOR = '#F3EFE6';
 const GOLD_COLOR = '#C4A05A';
@@ -21,12 +26,10 @@ function Pilaster({
 }) {
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Base */}
       <mesh position={[0, 0.24, 0.05]} castShadow receiveShadow>
         <boxGeometry args={[0.38, 0.48, 0.1]} />
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.62} />
       </mesh>
-      {/* Fluted Shaft */}
       <mesh position={[0, 2.42, 0.04]} castShadow receiveShadow>
         <boxGeometry args={[0.3, 3.88, 0.08]} />
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.65} />
@@ -37,14 +40,13 @@ function Pilaster({
           <meshStandardMaterial color="#D8D0C2" roughness={0.75} />
         </mesh>
       ))}
-      {/* Capital */}
       <mesh position={[0, 4.42, 0.055]} castShadow receiveShadow>
         <boxGeometry args={[0.4, 0.2, 0.11]} />
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.55} />
       </mesh>
       <mesh position={[0, 4.35, 0.075]}>
         <boxGeometry args={[0.34, 0.04, 0.08]} />
-        <meshStandardMaterial color={GOLD_COLOR} metalness={0.65} roughness={0.35} />
+        <meshStandardMaterial color={GOLD_COLOR} metalness={0.72} roughness={0.32} />
       </mesh>
     </group>
   );
@@ -62,76 +64,319 @@ function WallPanelMolding({
   height: number;
 }) {
   const barThickness = 0.045;
-  const barDepth = 0.018;
+  const barDepth = 0.02;
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Top */}
-      <mesh position={[0, height / 2, barDepth / 2]}>
+      <mesh position={[0, height / 2, barDepth / 2]} castShadow receiveShadow>
         <boxGeometry args={[width, barThickness, barDepth]} />
-        <meshStandardMaterial color={TRIM_COLOR} roughness={0.65} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.64} />
       </mesh>
-      {/* Bottom */}
-      <mesh position={[0, -height / 2, barDepth / 2]}>
+      <mesh position={[0, -height / 2, barDepth / 2]} castShadow receiveShadow>
         <boxGeometry args={[width, barThickness, barDepth]} />
-        <meshStandardMaterial color={TRIM_COLOR} roughness={0.65} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.64} />
       </mesh>
-      {/* Left */}
-      <mesh position={[-width / 2, 0, barDepth / 2]}>
+      <mesh position={[-width / 2, 0, barDepth / 2]} castShadow receiveShadow>
         <boxGeometry args={[barThickness, height + barThickness, barDepth]} />
-        <meshStandardMaterial color={TRIM_COLOR} roughness={0.65} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.64} />
       </mesh>
-      {/* Right */}
-      <mesh position={[width / 2, 0, barDepth / 2]}>
+      <mesh position={[width / 2, 0, barDepth / 2]} castShadow receiveShadow>
         <boxGeometry args={[barThickness, height + barThickness, barDepth]} />
-        <meshStandardMaterial color={TRIM_COLOR} roughness={0.65} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.64} />
+      </mesh>
+      {/* Inner gilded boiserie fillet */}
+      <mesh position={[0, height / 2 - 0.055, barDepth * 0.45]}>
+        <boxGeometry args={[width - 0.1, 0.014, 0.012]} />
+        <meshStandardMaterial color={GOLD_COLOR} metalness={0.68} roughness={0.34} />
+      </mesh>
+      <mesh position={[0, -height / 2 + 0.055, barDepth * 0.45]}>
+        <boxGeometry args={[width - 0.1, 0.014, 0.012]} />
+        <meshStandardMaterial color={GOLD_COLOR} metalness={0.68} roughness={0.34} />
       </mesh>
     </group>
   );
 }
 
-export function RoomArchitecture({
-  onSelectCeiling,
-  onSelectWallText,
-  highContrast,
-}: RoomArchitectureProps) {
-  const parquetTexture = useMemo(() => getProceduralCanvasTexture('parquet-floor'), []);
-  const plaqueTexture = useMemo(() => getProceduralCanvasTexture('ceiling-plaque'), []);
-
-  const cofferCentersX = [-3.6, 0, 3.6];
-  const cofferCentersZ = [-3.0, 0, 3.0];
-
+function SouthCasementWindow({
+  x,
+  marbleDiff,
+  marbleNor,
+  marbleRough,
+}: {
+  x: number;
+  marbleDiff: THREE.Texture;
+  marbleNor: THREE.Texture;
+  marbleRough: THREE.Texture;
+}) {
+  // Window opening spans width = 1.80 m (x +/- 0.90), height = 3.20 m (y = 0.92..4.12)
+  const transomYs = [1.72, 2.52, 3.32];
   return (
-    <group>
-      {/* Floor at y = 0 */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[12, 10]} />
+    <group position={[x, 0, 5.11]}>
+      {/* Carrara Marble Sill inside opening */}
+      <mesh position={[0, 0.91, -0.02]} castShadow receiveShadow>
+        <boxGeometry args={[1.94, 0.05, 0.34]} />
         <meshStandardMaterial
-          map={parquetTexture}
-          roughness={0.55}
-          metalness={0.05}
+          map={marbleDiff}
+          normalMap={marbleNor}
+          roughnessMap={marbleRough}
+          roughness={0.32}
         />
       </mesh>
 
-      {/* Main Walls (Inner faces at X = +/-6, Z = +/-5, height 4.8) */}
+      {/* Interior & Exterior Reveal Linings (Laibung) */}
+      <mesh position={[-0.89, 2.52, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.04, 3.2, 0.24]} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.6} />
+      </mesh>
+      <mesh position={[0.89, 2.52, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.04, 3.2, 0.24]} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 4.11, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.82, 0.04, 0.24]} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.6} />
+      </mesh>
+
+      {/* Interior Architrave Casing on Room Side (z = -0.11 relative to 5.11 -> 5.00) */}
+      <mesh position={[-0.95, 2.52, -0.12]} castShadow receiveShadow>
+        <boxGeometry args={[0.1, 3.34, 0.04]} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.58} />
+      </mesh>
+      <mesh position={[0.95, 2.52, -0.12]} castShadow receiveShadow>
+        <boxGeometry args={[0.1, 3.34, 0.04]} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.58} />
+      </mesh>
+      <mesh position={[0, 4.18, -0.12]} castShadow receiveShadow>
+        <boxGeometry args={[2.04, 0.12, 0.06]} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.56} />
+      </mesh>
+
+      {/* Casement Frame & Muntins (Sprossen) casting crisp shadows & Godrays */}
+      <mesh position={[0, 2.52, 0.02]} castShadow receiveShadow>
+        <boxGeometry args={[0.052, 3.16, 0.06]} />
+        <meshStandardMaterial color="#EAE3D5" roughness={0.55} />
+      </mesh>
+      {transomYs.map((ty) => (
+        <mesh key={ty} position={[0, ty, 0.02]} castShadow receiveShadow>
+          <boxGeometry args={[1.76, 0.042, 0.052]} />
+          <meshStandardMaterial color="#EAE3D5" roughness={0.55} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+export function RoomArchitecture({
+  lightingMode,
+  onSelectCeiling,
+  onWalkToFloorPoint,
+}: RoomArchitectureProps) {
+  const parquet = usePbrTextureSet('herringbone_parquet', 5, 4);
+  const marble = usePbrTextureSet('marble_01', 1, 1);
+  const wallPlaster = usePbrTextureSet('plastered_wall_02', 4, 2);
+  const southPlaqueTex = useMemo(() => getProceduralCanvasTexture('south-plaque'), []);
+
+  const [floorCursor, setFloorCursor] = useState<[number, number, number] | null>(null);
+  const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+
+  const isEvening = lightingMode === 'candlelight';
+  const cofferCentersX = [-3.6, 0, 3.6];
+  const cofferCentersZ = [-3.0, 0, 3.0];
+
+  const handleFloorPointerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button !== 0) return;
+    pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleFloorPointerUp = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button !== 0 || !pointerDownPosRef.current) return;
+    const dx = e.clientX - pointerDownPosRef.current.x;
+    const dy = e.clientY - pointerDownPosRef.current.y;
+    pointerDownPosRef.current = null;
+    if (Math.hypot(dx, dy) < 6) {
+      e.stopPropagation();
+      onWalkToFloorPoint([e.point.x, 1.65, e.point.z]);
+    }
+  };
+
+  const dentilXs = useMemo(
+    () => Array.from({ length: 46 }, (_, i) => -5.6 + i * 0.25),
+    []
+  );
+  const dentilZs = useMemo(
+    () => Array.from({ length: 38 }, (_, i) => -4.6 + i * 0.25),
+    []
+  );
+
+  return (
+    <group>
+      {/* Real-Time Reflective Herringbone Parquet Floor (y = 0) */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0, 0]}
+        receiveShadow
+        onPointerMove={(e) => {
+          setFloorCursor([e.point.x, 0.012, e.point.z]);
+        }}
+        onPointerOut={() => setFloorCursor(null)}
+        onPointerDown={handleFloorPointerDown}
+        onPointerUp={handleFloorPointerUp}
+      >
+        <planeGeometry args={[12, 10]} />
+        <MeshReflectorMaterial
+          map={parquet.diff}
+          normalMap={parquet.nor}
+          normalScale={new THREE.Vector2(0.5, 0.5)}
+          roughnessMap={parquet.rough}
+          resolution={512}
+          blur={[400, 120]}
+          mixBlur={0.9}
+          mixStrength={0.45}
+          mirror={0.35}
+          roughness={0.62}
+          metalness={0.08}
+        />
+      </mesh>
+
+      {/* Subtle Golden Floor Walk Target Ring */}
+      {floorCursor && (
+        <mesh position={floorCursor} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.14, 0.19, 28]} />
+          <meshBasicMaterial color="#D6B268" transparent opacity={0.75} depthWrite={false} />
+        </mesh>
+      )}
+
+      {/* Main Walls with Sage Blue Plaster PBR Normal & Roughness */}
       {/* North Wall (Wall 2, z = -5.0) */}
-      <mesh position={[0, 2.4, -5.1]} receiveShadow>
-        <boxGeometry args={[12.4, 4.8, 0.2]} />
-        <meshStandardMaterial color={WALL_COLOR} roughness={0.82} />
+      <mesh position={[0, 2.4, -5.11]} castShadow receiveShadow>
+        <boxGeometry args={[12.44, 4.8, 0.22]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
       </mesh>
-      {/* South Wall (z = +5.0) */}
-      <mesh position={[0, 2.4, 5.1]} receiveShadow>
-        <boxGeometry args={[12.4, 4.8, 0.2]} />
-        <meshStandardMaterial color={WALL_COLOR} roughness={0.82} />
-      </mesh>
+
       {/* West Wall (Wall 1, x = -6.0) */}
-      <mesh position={[-6.1, 2.4, 0]} receiveShadow>
-        <boxGeometry args={[0.2, 4.8, 10.4]} />
-        <meshStandardMaterial color={WALL_COLOR} roughness={0.82} />
+      <mesh position={[-6.11, 2.4, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.22, 4.8, 10.44]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
       </mesh>
+
       {/* East Wall (Wall 3, x = +6.0) */}
-      <mesh position={[6.1, 2.4, 0]} receiveShadow>
-        <boxGeometry args={[0.2, 4.8, 10.4]} />
-        <meshStandardMaterial color={WALL_COLOR} roughness={0.82} />
+      <mesh position={[6.11, 2.4, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.22, 4.8, 10.44]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
+      </mesh>
+
+      {/* South Wall (z = +5.11) with TWO REAL GEOMETRIC WINDOW CUTOUTS */}
+      {/* 1. West pier (x: -6.22..-4.35) */}
+      <mesh position={[-5.285, 2.4, 5.11]} castShadow receiveShadow>
+        <boxGeometry args={[1.87, 4.8, 0.22]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
+      </mesh>
+      {/* 2. Center pier (x: -2.55..+2.55) */}
+      <mesh position={[0, 2.4, 5.11]} castShadow receiveShadow>
+        <boxGeometry args={[5.1, 4.8, 0.22]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
+      </mesh>
+      {/* 3. East pier (x: +4.35..+6.22) */}
+      <mesh position={[5.285, 2.4, 5.11]} castShadow receiveShadow>
+        <boxGeometry args={[1.87, 4.8, 0.22]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
+      </mesh>
+      {/* 4 & 5. Left window sill & lintel walls (x: -4.35..-2.55) */}
+      <mesh position={[-3.45, 0.46, 5.11]} castShadow receiveShadow>
+        <boxGeometry args={[1.8, 0.92, 0.22]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
+      </mesh>
+      <mesh position={[-3.45, 4.46, 5.11]} castShadow receiveShadow>
+        <boxGeometry args={[1.8, 0.68, 0.22]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
+      </mesh>
+      {/* 6 & 7. Right window sill & lintel walls (x: +2.55..+4.35) */}
+      <mesh position={[3.45, 0.46, 5.11]} castShadow receiveShadow>
+        <boxGeometry args={[1.8, 0.92, 0.22]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
+      </mesh>
+      <mesh position={[3.45, 4.46, 5.11]} castShadow receiveShadow>
+        <boxGeometry args={[1.8, 0.68, 0.22]} />
+        <meshStandardMaterial
+          color={WALL_COLOR}
+          normalMap={wallPlaster.nor}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          roughnessMap={wallPlaster.rough}
+          roughness={0.86}
+        />
+      </mesh>
+
+      {/* Two South Casement Windows */}
+      <SouthCasementWindow
+        x={-3.45}
+        marbleDiff={marble.diff}
+        marbleNor={marble.nor}
+        marbleRough={marble.rough}
+      />
+      <SouthCasementWindow
+        x={3.45}
+        marbleDiff={marble.diff}
+        marbleNor={marble.nor}
+        marbleRough={marble.rough}
+      />
+
+      {/* Luminous Daylight/Night Backdrop outside South Windows (never casts shadow!) */}
+      <mesh position={[0, 2.5, 7.8]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[22, 12]} />
+        <meshBasicMaterial color={isEvening ? '#121A2B' : '#FFF7E8'} />
       </mesh>
 
       {/* Baseboards (y = 0..0.28) */}
@@ -139,8 +384,12 @@ export function RoomArchitecture({
         <boxGeometry args={[12, 0.28, 0.04]} />
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.62} />
       </mesh>
-      <mesh position={[0, 0.14, 4.98]} receiveShadow>
-        <boxGeometry args={[12, 0.28, 0.04]} />
+      <mesh position={[-3.54, 0.14, 4.98]} receiveShadow>
+        <boxGeometry args={[4.92, 0.28, 0.04]} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.62} />
+      </mesh>
+      <mesh position={[3.54, 0.14, 4.98]} receiveShadow>
+        <boxGeometry args={[4.92, 0.28, 0.04]} />
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.62} />
       </mesh>
       <mesh position={[-5.98, 0.14, 0]} receiveShadow>
@@ -166,23 +415,48 @@ export function RoomArchitecture({
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.62} />
       </mesh>
 
-      {/* Upper Crown Cornice (Kranzgesims at y = 4.52..4.80) */}
-      <mesh position={[0, 4.66, -4.92]}>
+      {/* Multi-Stepped Upper Crown Cornice & Dentil Frieze (y = 4.46..4.80) */}
+      <mesh position={[0, 4.66, -4.92]} castShadow receiveShadow>
         <boxGeometry args={[12, 0.28, 0.16]} />
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.58} />
       </mesh>
-      <mesh position={[0, 4.66, 4.92]}>
+      <mesh position={[0, 4.66, 4.92]} castShadow receiveShadow>
         <boxGeometry args={[12, 0.28, 0.16]} />
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.58} />
       </mesh>
-      <mesh position={[-5.92, 4.66, 0]}>
+      <mesh position={[-5.92, 4.66, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.16, 0.28, 10]} />
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.58} />
       </mesh>
-      <mesh position={[5.92, 4.66, 0]}>
+      <mesh position={[5.92, 4.66, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.16, 0.28, 10]} />
         <meshStandardMaterial color={TRIM_COLOR} roughness={0.58} />
       </mesh>
+      {/* 3D Dentil Frieze (Zahnfries) */}
+      {dentilXs.map((dx) => (
+        <group key={`dentil-x-${dx}`}>
+          <mesh position={[dx, 4.5, -4.91]}>
+            <boxGeometry args={[0.11, 0.06, 0.06]} />
+            <meshStandardMaterial color={TRIM_COLOR} roughness={0.6} />
+          </mesh>
+          <mesh position={[dx, 4.5, 4.91]}>
+            <boxGeometry args={[0.11, 0.06, 0.06]} />
+            <meshStandardMaterial color={TRIM_COLOR} roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
+      {dentilZs.map((dz) => (
+        <group key={`dentil-z-${dz}`}>
+          <mesh position={[-5.91, 4.5, dz]}>
+            <boxGeometry args={[0.06, 0.06, 0.11]} />
+            <meshStandardMaterial color={TRIM_COLOR} roughness={0.6} />
+          </mesh>
+          <mesh position={[5.91, 4.5, dz]}>
+            <boxGeometry args={[0.06, 0.06, 0.11]} />
+            <meshStandardMaterial color={TRIM_COLOR} roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
 
       {/* Pilasters */}
       {[-5.5, -1.45, 1.45, 5.5].map((px) => (
@@ -198,10 +472,10 @@ export function RoomArchitecture({
         <Pilaster key={`e-${pz}`} position={[6.0, 0, pz]} rotationY={-Math.PI / 2} />
       ))}
 
-      {/* Wall Moldings (Dicke 0.018m -> frames at 0.05m sit cleanly in front) */}
-      <WallPanelMolding position={[-3.1, 2.35, -5.0]} width={2.7} height={2.45} />
+      {/* Wall Moldings (Boiserie) */}
+      <WallPanelMolding position={[-3.15, 2.35, -5.0]} width={2.75} height={2.45} />
       <WallPanelMolding position={[0, 2.35, -5.0]} width={2.3} height={2.45} />
-      <WallPanelMolding position={[3.1, 2.35, -5.0]} width={2.7} height={2.45} />
+      <WallPanelMolding position={[3.15, 2.35, -5.0]} width={2.75} height={2.45} />
 
       <WallPanelMolding position={[-6.0, 2.35, -2.55]} rotationY={Math.PI / 2} width={2.4} height={2.45} />
       <WallPanelMolding position={[-6.0, 2.35, 2.25]} rotationY={Math.PI / 2} width={2.6} height={2.45} />
@@ -212,12 +486,10 @@ export function RoomArchitecture({
 
       {/* South Wall Symmetrical Double Door & Fanlight (z = +5.0) */}
       <group position={[0, 0, 5.0]} rotation={[0, Math.PI, 0]}>
-        {/* Door Frame */}
         <mesh position={[0, 1.38, 0.04]} castShadow receiveShadow>
           <boxGeometry args={[2.16, 2.76, 0.08]} />
           <meshStandardMaterial color={TRIM_COLOR} roughness={0.6} />
         </mesh>
-        {/* Left & Right Door Leaves */}
         {[-0.47, 0.47].map((dx) => (
           <group key={dx} position={[dx, 1.28, 0.06]}>
             <mesh castShadow receiveShadow>
@@ -232,21 +504,19 @@ export function RoomArchitecture({
               <boxGeometry args={[0.62, 0.85, 0.015]} />
               <meshStandardMaterial color="#EDE7DC" roughness={0.6} />
             </mesh>
-            {/* Brass Handle */}
             <mesh position={[dx < 0 ? 0.34 : -0.34, -0.08, 0.055]}>
               <sphereGeometry args={[0.04, 16, 16]} />
-              <meshStandardMaterial color={GOLD_COLOR} metalness={0.8} roughness={0.25} />
+              <meshStandardMaterial color={GOLD_COLOR} metalness={0.82} roughness={0.24} />
             </mesh>
           </group>
         ))}
-        {/* Overdoor Pediment & Transom */}
         <mesh position={[0, 3.05, 0.04]}>
           <boxGeometry args={[2.16, 0.56, 0.08]} />
           <meshStandardMaterial color={TRIM_COLOR} roughness={0.6} />
         </mesh>
         <mesh position={[0, 3.05, 0.06]}>
           <boxGeometry args={[1.82, 0.4, 0.05]} />
-          <meshStandardMaterial color="#B7C7D2" roughness={0.2} metalness={0.1} />
+          <meshStandardMaterial color="#9BB1C0" roughness={0.22} metalness={0.12} />
         </mesh>
         <mesh position={[0, 3.44, 0.08]} castShadow>
           <boxGeometry args={[2.35, 0.14, 0.16]} />
@@ -254,102 +524,13 @@ export function RoomArchitecture({
         </mesh>
       </group>
 
-      {/* Ceiling Base Slab (y = 4.8) */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 4.82, 0]} receiveShadow>
-        <planeGeometry args={[12.2, 10.2]} />
-        <meshStandardMaterial color={CEILING_COLOR} roughness={0.8} />
-      </mesh>
-
-      {/* Coffered Ceiling Beams (3x3 grid) */}
-      {[-5.6, -1.8, 1.8, 5.6].map((bx) => (
-        <mesh key={`beam-x-${bx}`} position={[bx, 4.72, 0]}>
-          <boxGeometry args={[0.38, 0.18, 10]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.68} />
-        </mesh>
-      ))}
-      {[-4.6, -1.5, 1.5, 4.6].map((bz) => (
-        <mesh key={`beam-z-${bz}`} position={[0, 4.72, bz]}>
-          <boxGeometry args={[12, 0.18, 0.36]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.68} />
-        </mesh>
-      ))}
-
-      {/* 9 Coffer Frames & Gilded Rosettes */}
-      {cofferCentersX.map((cx) =>
-        cofferCentersZ.map((cz) => (
-          <group key={`coffer-${cx}-${cz}`} position={[cx, 4.79, cz]}>
-            {/* Outer gold trim rectangle */}
-            <mesh position={[0, -0.02, -1.18]}>
-              <boxGeometry args={[2.8, 0.04, 0.05]} />
-              <meshStandardMaterial color={GOLD_COLOR} metalness={0.7} roughness={0.32} />
-            </mesh>
-            <mesh position={[0, -0.02, 1.18]}>
-              <boxGeometry args={[2.8, 0.04, 0.05]} />
-              <meshStandardMaterial color={GOLD_COLOR} metalness={0.7} roughness={0.32} />
-            </mesh>
-            <mesh position={[-1.38, -0.02, 0]}>
-              <boxGeometry args={[0.05, 0.04, 2.36]} />
-              <meshStandardMaterial color={GOLD_COLOR} metalness={0.7} roughness={0.32} />
-            </mesh>
-            <mesh position={[1.38, -0.02, 0]}>
-              <boxGeometry args={[0.05, 0.04, 2.36]} />
-              <meshStandardMaterial color={GOLD_COLOR} metalness={0.7} roughness={0.32} />
-            </mesh>
-            {/* Central Gilded Rosette */}
-            <mesh position={[0, -0.03, 0]}>
-              <cylinderGeometry args={[0.24, 0.28, 0.05, 16]} />
-              <meshStandardMaterial color={GOLD_COLOR} metalness={0.75} roughness={0.28} />
-            </mesh>
-            <mesh position={[0, -0.06, 0]}>
-              <cylinderGeometry args={[0.09, 0.14, 0.05, 12]} />
-              <meshStandardMaterial color="#DEC07E" metalness={0.8} roughness={0.24} />
-            </mesh>
-          </group>
-        ))
-      )}
-
-      {/* Clickable Ceiling Plaque ("Didaktische Rekonstruktion") mounted directly on the z = -1.5 beam */}
-      <group position={[0, 4.54, -1.65]}>
-        {/* Brass mounting brackets attached to beam */}
-        <mesh position={[-0.45, 0.14, 0.06]}>
-          <boxGeometry args={[0.04, 0.18, 0.04]} />
-          <meshStandardMaterial color={GOLD_COLOR} metalness={0.8} roughness={0.25} />
-        </mesh>
-        <mesh position={[0.45, 0.14, 0.06]}>
-          <boxGeometry args={[0.04, 0.18, 0.04]} />
-          <meshStandardMaterial color={GOLD_COLOR} metalness={0.8} roughness={0.25} />
-        </mesh>
-        <group
-          rotation={[0.38, 0, 0]}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelectCeiling();
-          }}
-          onPointerOver={() => {
-            document.body.style.cursor = 'pointer';
-          }}
-          onPointerOut={() => {
-            document.body.style.cursor = 'auto';
-          }}
-        >
-          <mesh>
-            <boxGeometry args={[1.36, 0.52, 0.04]} />
-            <meshStandardMaterial color={GOLD_COLOR} metalness={0.7} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, 0, 0.025]}>
-            <planeGeometry args={[1.28, 0.45]} />
-            <meshStandardMaterial map={plaqueTexture} roughness={0.45} />
-          </mesh>
-        </group>
-      </group>
-
-      {/* Subtle Interactive Hint on South Wall plaque */}
+      {/* Discreet Brass & Alabaster Plaque "Didaktische Rekonstruktion" left of South Door */}
       <group
-        position={[1.7, 1.65, 4.94]}
+        position={[1.72, 1.58, 4.97]}
         rotation={[0, Math.PI, 0]}
         onClick={(e) => {
           e.stopPropagation();
-          onSelectWallText();
+          onSelectCeiling();
         }}
         onPointerOver={() => {
           document.body.style.cursor = 'pointer';
@@ -358,15 +539,96 @@ export function RoomArchitecture({
           document.body.style.cursor = 'auto';
         }}
       >
-        <mesh>
-          <boxGeometry args={[0.85, 0.42, 0.03]} />
-          <meshStandardMaterial color={highContrast ? '#111317' : '#F7F4EE'} roughness={0.5} />
+        <mesh castShadow>
+          <boxGeometry args={[0.78, 0.32, 0.025]} />
+          <meshStandardMaterial color={GOLD_COLOR} metalness={0.8} roughness={0.28} />
         </mesh>
-        <mesh position={[0, 0, -0.01]}>
-          <boxGeometry args={[0.89, 0.46, 0.02]} />
-          <meshStandardMaterial color={GOLD_COLOR} metalness={0.7} roughness={0.3} />
+        <mesh position={[0, 0, 0.014]}>
+          <planeGeometry args={[0.72, 0.27]} />
+          <meshStandardMaterial map={southPlaqueTex} roughness={0.42} />
         </mesh>
       </group>
+
+      {/* Deep 0.25m Coffered Ceiling (y = 4.55..4.80) */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 4.82, 0]} castShadow receiveShadow>
+        <planeGeometry args={[12.4, 10.4]} />
+        <meshStandardMaterial color={CEILING_COLOR} roughness={0.82} />
+      </mesh>
+
+      {/* Main Coffer Beams (0.25 m depth: y = 4.55..4.80) */}
+      {[-5.6, -1.8, 1.8, 5.6].map((bx) => (
+        <mesh key={`beam-x-${bx}`} position={[bx, 4.675, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.42, 0.25, 10]} />
+          <meshStandardMaterial color={TRIM_COLOR} roughness={0.66} />
+        </mesh>
+      ))}
+      {[-4.6, -1.5, 1.5, 4.6].map((bz) => (
+        <mesh key={`beam-z-${bz}`} position={[0, 4.675, bz]} castShadow receiveShadow>
+          <boxGeometry args={[12, 0.25, 0.4]} />
+          <meshStandardMaterial color={TRIM_COLOR} roughness={0.66} />
+        </mesh>
+      ))}
+
+      {/* 9 Stepped Coffers & Gilded Rosettes (Zero blocking plaque under chandelier!) */}
+      {cofferCentersX.map((cx) =>
+        cofferCentersZ.map((cz) => (
+          <group key={`coffer-${cx}-${cz}`} position={[cx, 4.79, cz]}>
+            {/* Stepped inner coffer collar */}
+            <mesh position={[0, -0.04, -1.24]} receiveShadow>
+              <boxGeometry args={[3.04, 0.08, 0.1]} />
+              <meshStandardMaterial color={TRIM_COLOR} roughness={0.65} />
+            </mesh>
+            <mesh position={[0, -0.04, 1.24]} receiveShadow>
+              <boxGeometry args={[3.04, 0.08, 0.1]} />
+              <meshStandardMaterial color={TRIM_COLOR} roughness={0.65} />
+            </mesh>
+            <mesh position={[-1.47, -0.04, 0]} receiveShadow>
+              <boxGeometry args={[0.1, 0.08, 2.58]} />
+              <meshStandardMaterial color={TRIM_COLOR} roughness={0.65} />
+            </mesh>
+            <mesh position={[1.47, -0.04, 0]} receiveShadow>
+              <boxGeometry args={[0.1, 0.08, 2.58]} />
+              <meshStandardMaterial color={TRIM_COLOR} roughness={0.65} />
+            </mesh>
+
+            {/* Inner gold trim */}
+            <mesh position={[0, -0.02, -1.14]}>
+              <boxGeometry args={[2.76, 0.04, 0.045]} />
+              <meshStandardMaterial color={GOLD_COLOR} metalness={0.78} roughness={0.28} />
+            </mesh>
+            <mesh position={[0, -0.02, 1.14]}>
+              <boxGeometry args={[2.76, 0.04, 0.045]} />
+              <meshStandardMaterial color={GOLD_COLOR} metalness={0.78} roughness={0.28} />
+            </mesh>
+            <mesh position={[-1.36, -0.02, 0]}>
+              <boxGeometry args={[0.045, 0.04, 2.32]} />
+              <meshStandardMaterial color={GOLD_COLOR} metalness={0.78} roughness={0.28} />
+            </mesh>
+            <mesh position={[1.36, -0.02, 0]}>
+              <boxGeometry args={[0.045, 0.04, 2.32]} />
+              <meshStandardMaterial color={GOLD_COLOR} metalness={0.78} roughness={0.28} />
+            </mesh>
+
+            {/* Sculpted Multi-Tiered Gilded Rosette (omit center rosette directly above Chandelier_03 canopy) */}
+            {!(cx === 0 && cz === 0) && (
+              <>
+                <mesh position={[0, -0.025, 0]} castShadow>
+                  <cylinderGeometry args={[0.28, 0.32, 0.045, 20]} />
+                  <meshStandardMaterial color={GOLD_COLOR} metalness={0.78} roughness={0.26} />
+                </mesh>
+                <mesh position={[0, -0.055, 0]} castShadow>
+                  <cylinderGeometry args={[0.14, 0.2, 0.045, 16]} />
+                  <meshStandardMaterial color="#DEC07E" metalness={0.82} roughness={0.22} />
+                </mesh>
+                <mesh position={[0, -0.08, 0]}>
+                  <sphereGeometry args={[0.055, 14, 14]} />
+                  <meshStandardMaterial color="#E6C987" metalness={0.85} roughness={0.2} />
+                </mesh>
+              </>
+            )}
+          </group>
+        ))
+      )}
     </group>
   );
 }

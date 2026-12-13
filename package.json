@@ -6,16 +6,20 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "preview": "vite preview",
+    "deploy": "npx.cmd -y wrangler pages deploy dist --project-name klassizismus-raum --branch main"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "lucide-react": "^1.91.0",
+    "n8ao": "^2.1.1",
+    "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "~0.175.0"
+    "three": "~0.175.0",
+    "three-good-godrays": "^0.12.2",
+    "three-mesh-bvh": "^0.10.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

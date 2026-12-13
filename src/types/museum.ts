@@ -22,10 +22,8 @@ export type StationId =
 export type ArtworkFallbackKey =
   | StationId
   | 'wall-text-board'
-  | 'ceiling-plaque'
+  | 'south-plaque'
   | 'qr-board'
-  | 'parquet-floor'
-  | 'carrara-marble'
   | 'red-porphyry';
 
 export type MaterialSampleId =
@@ -58,7 +56,6 @@ export interface ExhibitStation {
   materialAndTechnique: string;
   currentLocation: string;
   explanation: string;
-  simpleExplanation: string;
   sourceLabel: string;
   sourceUrl: string;
   isReconstruction?: boolean;
@@ -75,17 +72,17 @@ export interface MaterialSample {
   colorHex: string;
 }
 
-export interface ActionPlanStep {
-  stepNumber: number;
-  title: string;
-  summary: string;
-  details: string;
-}
-
 export interface AnalogDigitalItem {
   id: string;
   analogTitle: string;
   analogDetail: string;
   digitalTitle: string;
   digitalDetail: string;
+}
+
+export interface ModelCreditItem {
+  title: string;
+  author: string;
+  license: string;
+  source: string;
 }

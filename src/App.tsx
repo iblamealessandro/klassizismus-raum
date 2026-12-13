@@ -5,7 +5,6 @@ import {
   ROOM_ZONE_PRESETS,
   WALL_TEXT,
 } from './data/museumData';
-import { useAudioGuide } from './hooks/useAudioGuide';
 import type {
   LightingMode,
   MaterialSampleId,
@@ -13,22 +12,22 @@ import type {
   StationId,
 } from './types/museum';
 import { MuseumCanvas } from './components/scene/MuseumCanvas';
-import { ActionPlanModal } from './components/ui/ActionPlanModal';
 import { AnalogDigitalModal } from './components/ui/AnalogDigitalModal';
 import { BottomStationBar } from './components/ui/BottomStationBar';
 import { ExhibitCardPanel } from './components/ui/ExhibitCardPanel';
+import { FloorPlanModal } from './components/ui/FloorPlanModal';
 import { IntroOverlay } from './components/ui/IntroOverlay';
 import { MaterialSampleToast } from './components/ui/MaterialSampleToast';
 import { TopBar } from './components/ui/TopBar';
 import { WallTextModal } from './components/ui/WallTextModal';
 
-type ActiveModal = 'wallText' | 'actionPlan' | 'analogDigital' | null;
+type ActiveModal = 'wallText' | 'floorPlan' | 'analogDigital' | null;
 
 export function App() {
   const [isIntroActive, setIsIntroActive] = useState(true);
   const [lightingMode, setLightingMode] = useState<LightingMode>('daylight');
-  const [simpleLanguage, setSimpleLanguage] = useState(false);
   const [highContrast, setHighContrast] = useState(false);
+  const [showMarkers, setShowMarkers] = useState(true);
   const [topBarCollapsed, setTopBarCollapsed] = useState(false);
 
   const [activeZone, setActiveZone] = useState<RoomZoneId | null>('overview');
@@ -42,12 +41,11 @@ export function App() {
   const [desiredTarget, setDesiredTarget] = useState<[number, number, number]>(
     ROOM_ZONE_PRESETS.overview.target
   );
+  const [desiredFov, setDesiredFov] = useState(55);
   const [transitionKey, setTransitionKey] = useState(0);
 
   const [isTourRunning, setIsTourRunning] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
-
-  const audioGuide = useAudioGuide();
 
   const activeStation = useMemo(
     () => EXHIBIT_STATIONS.find((s) => s.id === activeStationId) ?? null,
@@ -60,9 +58,14 @@ export function App() {
   );
 
   const triggerCamera = useCallback(
-    (pos: [number, number, number], target: [number, number, number]) => {
+    (
+      pos: [number, number, number],
+      target: [number, number, number],
+      fov = 50
+    ) => {
       setDesiredPosition(pos);
       setDesiredTarget(target);
+      setDesiredFov(fov);
       setTransitionKey((k) => k + 1);
     },
     []
@@ -75,7 +78,8 @@ export function App() {
       setActiveMaterialId(null);
       setActiveZone(zone);
       const preset = ROOM_ZONE_PRESETS[zone];
-      triggerCamera(preset.position, preset.target);
+      const fov = zone === 'overview' ? 55 : zone === 'ceiling' ? 58 : 50;
+      triggerCamera(preset.position, preset.target, fov);
     },
     [triggerCamera]
   );
@@ -87,13 +91,16 @@ export function App() {
       }
       const station = EXHIBIT_STATIONS.find((s) => s.id === id);
       if (!station) return;
-      audioGuide.stop();
       setActiveMaterialId(null);
       setActiveZone(station.zone);
       setActiveStationId(station.id);
-      triggerCamera(station.cameraPosition, station.cameraTarget);
+      triggerCamera(
+        station.cameraPosition,
+        station.cameraTarget,
+        station.id === 'kassettendecke' ? 58 : 50
+      );
     },
-    [audioGuide, triggerCamera]
+    [triggerCamera]
   );
 
   const handleFocusWallText = useCallback(() => {
@@ -101,7 +108,7 @@ export function App() {
     setActiveStationId(null);
     setActiveMaterialId(null);
     setActiveZone('wall2');
-    triggerCamera(WALL_TEXT.cameraPosition, WALL_TEXT.cameraTarget);
+    triggerCamera(WALL_TEXT.cameraPosition, WALL_TEXT.cameraTarget, 50);
     setActiveModal('wallText');
   }, [triggerCamera]);
 
@@ -135,79 +142,40 @@ export function App() {
     handleSelectStation(EXHIBIT_STATIONS[nextIdx].id, true);
   }, [handleSelectStation, tourIndex]);
 
-  // Automatic Guided Tour timer (waits if Audio-Guide is currently speaking)
   useEffect(() => {
     if (!isTourRunning || activeModal !== null || isIntroActive) return;
-    if (audioGuide.isSpeaking) return;
 
     const timer = window.setTimeout(() => {
       handleNextTourStep();
     }, 9000);
 
     return () => window.clearTimeout(timer);
-  }, [
-    activeModal,
-    audioGuide.isSpeaking,
-    handleNextTourStep,
-    isIntroActive,
-    isTourRunning,
-    tourIndex,
-  ]);
+  }, [activeModal, handleNextTourStep, isIntroActive, isTourRunning, tourIndex]);
 
-  // Keyboard Navigation: Escape & Left/Right Arrow keys
+  // Escape closes modals, material toast, exhibit card, or tour
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (activeModal) {
-          setActiveModal(null);
-          return;
-        }
-        if (activeMaterialId) {
-          setActiveMaterialId(null);
-          return;
-        }
-        if (activeStationId) {
-          audioGuide.stop();
-          setActiveStationId(null);
-          return;
-        }
-        if (isTourRunning) {
-          setIsTourRunning(false);
-        }
+      if (e.key !== 'Escape') return;
+      if (activeModal) {
+        setActiveModal(null);
         return;
       }
-
-      if (isIntroActive || activeModal) return;
-
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        const currentIdx = activeStationId
-          ? EXHIBIT_STATIONS.findIndex((s) => s.id === activeStationId)
-          : -1;
-        const nextIdx = (currentIdx + 1) % EXHIBIT_STATIONS.length;
-        handleSelectStation(EXHIBIT_STATIONS[nextIdx].id);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        const currentIdx = activeStationId
-          ? EXHIBIT_STATIONS.findIndex((s) => s.id === activeStationId)
-          : 0;
-        const prevIdx =
-          (currentIdx - 1 + EXHIBIT_STATIONS.length) % EXHIBIT_STATIONS.length;
-        handleSelectStation(EXHIBIT_STATIONS[prevIdx].id);
+      if (activeMaterialId) {
+        setActiveMaterialId(null);
+        return;
+      }
+      if (activeStationId) {
+        setActiveStationId(null);
+        return;
+      }
+      if (isTourRunning) {
+        setIsTourRunning(false);
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    activeMaterialId,
-    activeModal,
-    activeStationId,
-    audioGuide,
-    handleSelectStation,
-    isIntroActive,
-    isTourRunning,
-  ]);
+  }, [activeMaterialId, activeModal, activeStationId, isTourRunning]);
 
   return (
     <div
@@ -221,10 +189,12 @@ export function App() {
         lightingMode={lightingMode}
         desiredPosition={desiredPosition}
         desiredTarget={desiredTarget}
+        desiredFov={desiredFov}
         transitionKey={transitionKey}
         isIntroActive={isIntroActive}
         isModalOpen={activeModal !== null}
         highContrast={highContrast}
+        showMarkers={showMarkers}
         onSelectStation={(id) => handleSelectStation(id)}
         onOpenWallText={handleFocusWallText}
         onSelectMaterialSample={(sampleId) => {
@@ -235,13 +205,13 @@ export function App() {
 
       {isIntroActive && (
         <IntroOverlay
-          simpleLanguage={simpleLanguage}
           highContrast={highContrast}
           onEnterSalon={() => {
             setIsIntroActive(false);
             triggerCamera(
               ROOM_ZONE_PRESETS.overview.position,
-              ROOM_ZONE_PRESETS.overview.target
+              ROOM_ZONE_PRESETS.overview.target,
+              55
             );
           }}
           onStartTour={handleStartTour}
@@ -253,16 +223,16 @@ export function App() {
           <TopBar
             collapsed={topBarCollapsed}
             lightingMode={lightingMode}
-            simpleLanguage={simpleLanguage}
             highContrast={highContrast}
+            showMarkers={showMarkers}
             onToggleCollapse={() => setTopBarCollapsed((v) => !v)}
             onOpenWallText={() => setActiveModal('wallText')}
-            onOpenActionPlan={() => setActiveModal('actionPlan')}
+            onOpenFloorPlan={() => setActiveModal('floorPlan')}
             onOpenAnalogDigital={() => setActiveModal('analogDigital')}
             onToggleLighting={() =>
               setLightingMode((m) => (m === 'daylight' ? 'candlelight' : 'daylight'))
             }
-            onToggleSimpleLanguage={() => setSimpleLanguage((v) => !v)}
+            onToggleMarkers={() => setShowMarkers((v) => !v)}
             onToggleHighContrast={() => setHighContrast((v) => !v)}
           />
 
@@ -283,12 +253,8 @@ export function App() {
       {!isIntroActive && activeStation && activeModal === null && (
         <ExhibitCardPanel
           station={activeStation}
-          simpleLanguage={simpleLanguage}
           highContrast={highContrast}
-          audioGuide={audioGuide}
-          onToggleSimpleLanguage={() => setSimpleLanguage((v) => !v)}
           onClose={() => {
-            audioGuide.stop();
             setActiveStationId(null);
             setIsTourRunning(false);
           }}
@@ -301,7 +267,6 @@ export function App() {
         <MaterialSampleToast
           sample={activeMaterial}
           highContrast={highContrast}
-          audioGuide={audioGuide}
           onClose={() => setActiveMaterialId(null)}
           onJumpToStation={(id) => handleSelectStation(id)}
         />
@@ -309,20 +274,13 @@ export function App() {
 
       {activeModal === 'wallText' && (
         <WallTextModal
-          simpleLanguage={simpleLanguage}
           highContrast={highContrast}
-          audioGuide={audioGuide}
-          onToggleSimpleLanguage={() => setSimpleLanguage((v) => !v)}
-          onClose={() => {
-            audioGuide.stop();
-            setActiveModal(null);
-          }}
+          onClose={() => setActiveModal(null)}
         />
       )}
 
-      {activeModal === 'actionPlan' && (
-        <ActionPlanModal
-          simpleLanguage={simpleLanguage}
+      {activeModal === 'floorPlan' && (
+        <FloorPlanModal
           highContrast={highContrast}
           activeStationId={activeStationId}
           onClose={() => setActiveModal(null)}

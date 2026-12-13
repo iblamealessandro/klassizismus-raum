@@ -1,33 +1,12 @@
-import { Info, Volume2, VolumeX, X } from 'lucide-react';
-import {
-  TRANSPARENCY_NOTICE,
-  TRANSPARENCY_NOTICE_SIMPLE,
-  WALL_TEXT,
-} from '../../data/museumData';
-import type { AudioGuideState } from '../../hooks/useAudioGuide';
+import { Info, X } from 'lucide-react';
+import { TRANSPARENCY_NOTICE, WALL_TEXT } from '../../data/museumData';
 
 interface WallTextModalProps {
-  simpleLanguage: boolean;
   highContrast: boolean;
-  audioGuide: AudioGuideState;
-  onToggleSimpleLanguage: () => void;
   onClose: () => void;
 }
 
-export function WallTextModal({
-  simpleLanguage,
-  highContrast,
-  audioGuide,
-  onToggleSimpleLanguage,
-  onClose,
-}: WallTextModalProps) {
-  const title = simpleLanguage ? WALL_TEXT.simpleTitle : WALL_TEXT.title;
-  const paragraphs = simpleLanguage
-    ? WALL_TEXT.simpleParagraphs
-    : WALL_TEXT.standardParagraphs;
-  const trackId = `wall-text-${simpleLanguage ? 'simple' : 'std'}`;
-  const isPlaying = audioGuide.isSpeaking && audioGuide.activeTrackId === trackId;
-
+export function WallTextModal({ highContrast, onClose }: WallTextModalProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#181B20]/60 backdrop-blur-sm"
@@ -57,7 +36,7 @@ export function WallTextModal({
               id="walltext-title"
               className="mt-1 font-serif-museum text-2xl sm:text-3xl font-semibold leading-tight"
             >
-              {title}
+              {WALL_TEXT.title}
             </h2>
           </div>
 
@@ -72,36 +51,8 @@ export function WallTextModal({
         </div>
 
         <div className="flex-1 overflow-y-auto museum-scroll p-6 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={!audioGuide.isSupported}
-              onClick={() => audioGuide.speak(trackId, `${title}. ${paragraphs.join(' ')}`)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50 ${
-                isPlaying
-                  ? 'border-[#B8965A] bg-[#181B20] text-[#F7F4EE]'
-                  : 'border-[#B8965A]/45 bg-[#EDE7DC] text-[#181B20] hover:bg-[#E2DACB]'
-              }`}
-            >
-              {isPlaying ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-              <span>{isPlaying ? 'Audio-Guide stoppen' : 'Wandtext vorlesen'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleSimpleLanguage}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold cursor-pointer ${
-                simpleLanguage
-                  ? 'border-[#181B20] bg-[#4A5D6A] text-[#F7F4EE]'
-                  : 'border-[#4A5D6A]/40 bg-white text-[#181B20] hover:bg-[#EDE7DC]'
-              }`}
-            >
-              <span>{simpleLanguage ? 'Standardfassung anzeigen' : 'Zur Einfachen Sprache wechseln'}</span>
-            </button>
-          </div>
-
           <div className="space-y-4 text-sm sm:text-base leading-relaxed">
-            {paragraphs.map((p, idx) => (
+            {WALL_TEXT.paragraphs.map((p, idx) => (
               <p key={idx}>{p}</p>
             ))}
           </div>
@@ -117,9 +68,7 @@ export function WallTextModal({
               <Info className="h-4 w-4 shrink-0" />
               <span>Transparenz-Hinweis: Didaktische Rekonstruktion</span>
             </div>
-            <p className="mt-1">
-              {simpleLanguage ? TRANSPARENCY_NOTICE_SIMPLE : TRANSPARENCY_NOTICE}
-            </p>
+            <p className="mt-1">{TRANSPARENCY_NOTICE}</p>
           </div>
         </div>
       </div>

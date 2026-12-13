@@ -1,248 +1,210 @@
-import { useMemo, useRef } from 'react';
+import { Suspense, useMemo, useRef } from 'react';
+import { ContactShadows, Environment } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import type { LightingMode } from '../../types/museum';
+import { NormalizedGltfModel } from './NormalizedGltfModel';
+
+RectAreaLightUniformsLib.init();
 
 interface LightingRigProps {
   lightingMode: LightingMode;
+  sunLight: THREE.DirectionalLight;
 }
 
-function Chandelier({ lightingMode }: { lightingMode: LightingMode }) {
-  const flameRefs = useRef<(THREE.Mesh | null)[]>([]);
-  const pointLightRef = useRef<THREE.PointLight>(null);
+function ChandelierFallback() {
+  return (
+    <group position={[0, 4.62, 0]}>
+      <mesh position={[0, -0.45, 0]} castShadow>
+        <cylinderGeometry args={[0.04, 0.06, 0.9, 12]} />
+        <meshStandardMaterial color="#C4A05A" metalness={0.82} roughness={0.26} />
+      </mesh>
+      <mesh position={[0, -0.82, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[0.55, 0.03, 12, 32]} />
+        <meshStandardMaterial color="#C4A05A" metalness={0.82} roughness={0.26} />
+      </mesh>
+    </group>
+  );
+}
 
-  const arms = useMemo(() => {
-    const count = 8;
-    return Array.from({ length: count }, (_, idx) => {
-      const angle = (idx / count) * Math.PI * 2;
-      return {
-        angle,
-        x: Math.cos(angle) * 0.52,
-        z: Math.sin(angle) * 0.52,
-      };
-    });
-  }, []);
+function ChandelierFixture({ lightingMode }: { lightingMode: LightingMode }) {
+  const pointLightRef = useRef<THREE.PointLight>(null);
+  const isEvening = lightingMode === 'candlelight';
 
   useFrame(({ clock }) => {
+    if (!pointLightRef.current) return;
     const t = clock.getElapsedTime();
-    flameRefs.current.forEach((mesh, idx) => {
-      if (!mesh) return;
-      const s = 1 + Math.sin(t * 7 + idx * 1.4) * 0.14;
-      mesh.scale.set(1, s, 1);
-    });
-    if (pointLightRef.current) {
-      const target = lightingMode === 'candlelight' ? 28 : 14;
-      const flicker =
-        lightingMode === 'candlelight'
-          ? Math.sin(t * 6.2) * 1.8 + Math.cos(t * 10.5) * 0.9
-          : Math.sin(t * 3.0) * 0.3;
-      pointLightRef.current.intensity = THREE.MathUtils.lerp(
-        pointLightRef.current.intensity,
-        target + flicker,
-        0.08
-      );
-    }
+    const target = isEvening ? 26 : 9;
+    const flicker = isEvening
+      ? Math.sin(t * 6.2) * 1.6 + Math.cos(t * 10.5) * 0.8
+      : Math.sin(t * 2.5) * 0.2;
+    pointLightRef.current.intensity = THREE.MathUtils.lerp(
+      pointLightRef.current.intensity,
+      target + flicker,
+      0.08
+    );
   });
 
+  const handleChandelierTweaks = useMemo(() => {
+    return (mesh: THREE.Mesh) => {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      if (!mat) return;
+      if (mat.transparent || mat.opacity < 0.98) {
+        mesh.castShadow = false;
+      }
+      if (mat.name && mat.name.toLowerCase().includes('flame')) {
+        mat.emissive = new THREE.Color('#FFBB55');
+        mat.emissiveIntensity = 3.2;
+      }
+    };
+  }, []);
+
   return (
-    <group position={[0, 0, 0]}>
-      {/* Ceiling Chain & Rod from y = 4.80 down to y = 3.65 */}
-      <mesh position={[0, 4.76, 0]}>
-        <cylinderGeometry args={[0.12, 0.16, 0.08, 16]} />
-        <meshStandardMaterial color="#C4A05A" metalness={0.82} roughness={0.25} />
+    <group>
+      {/* Brass Ceiling Canopy & Suspension Chain (y = 4.62..4.80) */}
+      <mesh position={[0, 4.78, 0]} castShadow>
+        <cylinderGeometry args={[0.1, 0.14, 0.06, 16]} />
+        <meshStandardMaterial color="#C4A05A" metalness={0.85} roughness={0.25} />
       </mesh>
-      <mesh position={[0, 4.24, 0]}>
-        <cylinderGeometry args={[0.024, 0.024, 1.0, 12]} />
-        <meshStandardMaterial color="#C4A05A" metalness={0.82} roughness={0.25} />
-      </mesh>
-      {/* Central Baluster */}
-      <mesh position={[0, 3.74, 0]}>
-        <sphereGeometry args={[0.11, 16, 16]} />
-        <meshStandardMaterial color="#C4A05A" metalness={0.85} roughness={0.22} />
-      </mesh>
-      {/* Ring Hoop */}
-      <mesh position={[0, 3.74, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.52, 0.028, 12, 36]} />
-        <meshStandardMaterial color="#C4A05A" metalness={0.85} roughness={0.22} />
+      <mesh position={[0, 4.7, 0]} castShadow>
+        <cylinderGeometry args={[0.018, 0.018, 0.18, 10]} />
+        <meshStandardMaterial color="#C4A05A" metalness={0.85} roughness={0.25} />
       </mesh>
 
-      {/* 8 Candles */}
-      {arms.map((arm, idx) => (
-        <group key={idx} position={[arm.x, 3.76, arm.z]}>
-          <mesh position={[0, 0.02, 0]}>
-            <cylinderGeometry args={[0.036, 0.025, 0.025, 12]} />
-            <meshStandardMaterial color="#C4A05A" metalness={0.82} roughness={0.25} />
-          </mesh>
-          <mesh position={[0, 0.1, 0]}>
-            <cylinderGeometry args={[0.017, 0.017, 0.14, 10]} />
-            <meshStandardMaterial color="#FAF6EC" roughness={0.5} />
-          </mesh>
-          <mesh
-            ref={(el) => {
-              flameRefs.current[idx] = el;
-            }}
-            position={[0, 0.195, 0]}
-          >
-            <coneGeometry args={[0.017, 0.055, 8]} />
-            <meshBasicMaterial color="#FFC25C" />
-          </mesh>
-        </group>
-      ))}
+      {/* Poly Haven Chandelier_03 (top anchored cleanly at y = 4.62) */}
+      <NormalizedGltfModel
+        url="/assets/models/Chandelier_03/Chandelier_03_1k.gltf"
+        position={[0, 4.62, 0]}
+        verticalAnchor="top"
+        targetMaxPlanarSpan={1.35}
+        materialTweaks={handleChandelierTweaks}
+        fallback={<ChandelierFallback />}
+      />
 
+      {/* Warm Central Chandelier Glow */}
       <pointLight
         ref={pointLightRef}
-        position={[0, 3.62, 0]}
-        color="#FFD699"
-        intensity={14}
-        distance={14}
+        position={[0, 3.35, 0]}
+        color="#FFCA80"
+        intensity={isEvening ? 26 : 9}
+        distance={15}
         decay={1.4}
       />
     </group>
   );
 }
 
-function FloatingGoldDust() {
-  const pointsRef = useRef<THREE.Points>(null);
-
-  const positions = useMemo(() => {
-    const count = 135;
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i += 1) {
-      // Deterministic pseudo-random distribution inside room
-      const s1 = Math.sin(i * 12.9898) * 43758.5453;
-      const s2 = Math.sin(i * 78.233 + 1.3) * 43758.5453;
-      const s3 = Math.sin(i * 39.425 + 2.7) * 43758.5453;
-      const r1 = s1 - Math.floor(s1);
-      const r2 = s2 - Math.floor(s2);
-      const r3 = s3 - Math.floor(s3);
-      arr[i * 3] = (r1 - 0.5) * 10.4;
-      arr[i * 3 + 1] = 0.6 + r2 * 3.6;
-      arr[i * 3 + 2] = (r3 - 0.5) * 8.4;
-    }
-    return arr;
-  }, []);
-
-  useFrame(({ clock }) => {
-    if (!pointsRef.current) return;
-    const t = clock.getElapsedTime();
-    pointsRef.current.rotation.y = Math.sin(t * 0.05) * 0.06;
-    pointsRef.current.position.y = Math.sin(t * 0.35) * 0.05;
-  });
-
-  return (
-    <points ref={pointsRef}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial
-        color="#E6C987"
-        size={0.032}
-        transparent
-        opacity={0.42}
-        depthWrite={false}
-      />
-    </points>
-  );
-}
-
-export function LightingRig({ lightingMode }: LightingRigProps) {
+export function LightingRig({ lightingMode, sunLight }: LightingRigProps) {
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
-  const mainDirRef = useRef<THREE.DirectionalLight>(null);
-  const fillLightRef = useRef<THREE.PointLight>(null);
+  const bounceLightRef = useRef<THREE.PointLight>(null);
+  const isEvening = lightingMode === 'candlelight';
 
   const dayAmbientColor = useMemo(() => new THREE.Color('#FFFBF2'), []);
   const nightAmbientColor = useMemo(() => new THREE.Color('#FFE0B5'), []);
 
   useFrame(() => {
-    const isCandle = lightingMode === 'candlelight';
+    sunLight.intensity = THREE.MathUtils.lerp(
+      sunLight.intensity,
+      isEvening ? 0.0 : 3.4,
+      0.08
+    );
+
     if (ambientRef.current) {
       ambientRef.current.intensity = THREE.MathUtils.lerp(
         ambientRef.current.intensity,
-        isCandle ? 0.45 : 0.95,
-        0.06
+        isEvening ? 0.24 : 0.42,
+        0.07
       );
-      ambientRef.current.color.lerp(isCandle ? nightAmbientColor : dayAmbientColor, 0.06);
+      ambientRef.current.color.lerp(
+        isEvening ? nightAmbientColor : dayAmbientColor,
+        0.07
+      );
     }
     if (hemiRef.current) {
       hemiRef.current.intensity = THREE.MathUtils.lerp(
         hemiRef.current.intensity,
-        isCandle ? 0.48 : 0.92,
-        0.06
+        isEvening ? 0.26 : 0.52,
+        0.07
       );
     }
-    if (mainDirRef.current) {
-      mainDirRef.current.intensity = THREE.MathUtils.lerp(
-        mainDirRef.current.intensity,
-        isCandle ? 0.55 : 1.35,
-        0.06
-      );
-    }
-    if (fillLightRef.current) {
-      fillLightRef.current.intensity = THREE.MathUtils.lerp(
-        fillLightRef.current.intensity,
-        isCandle ? 9.0 : 12.0,
-        0.06
+    if (bounceLightRef.current) {
+      bounceLightRef.current.intensity = THREE.MathUtils.lerp(
+        bounceLightRef.current.intensity,
+        isEvening ? 5.5 : 8.5,
+        0.07
       );
     }
   });
 
   return (
     <group>
-      <ambientLight ref={ambientRef} intensity={0.95} color="#FFFBF2" />
-      <hemisphereLight ref={hemiRef} args={['#FFFFFF', '#CFC4B0', 0.92]} />
+      {/* HDRI IBL Environment */}
+      <Suspense fallback={null}>
+        <Environment
+          files="/assets/hdri/museum.hdr"
+          environmentIntensity={isEvening ? 0.25 : 0.62}
+        />
+      </Suspense>
 
-      {/* Main Gallery Skylight Shadow Light */}
-      <directionalLight
-        ref={mainDirRef}
-        position={[2.5, 4.4, 2.8]}
-        intensity={1.35}
-        color="#FFF7E8"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={0.5}
-        shadow-camera-far={16}
-        shadow-camera-left={-6.5}
-        shadow-camera-right={6.5}
-        shadow-camera-top={6.5}
-        shadow-camera-bottom={-6.5}
-        shadow-bias={-0.0005}
+      <ambientLight ref={ambientRef} intensity={0.42} color="#FFFBF2" />
+      <hemisphereLight ref={hemiRef} args={['#FFFDF8', '#9D8F78', 0.52]} />
+
+      {/* Physical RectAreaLights in the Two South Casement Windows (shining -Z into the salon) */}
+      <rectAreaLight
+        position={[-3.45, 2.52, 4.94]}
+        rotation={[-0.12, 0, 0]}
+        width={1.76}
+        height={3.12}
+        intensity={isEvening ? 0.2 : 4.2}
+        color={isEvening ? '#253552' : '#F4F7FF'}
+      />
+      <rectAreaLight
+        position={[3.45, 2.52, 4.94]}
+        rotation={[-0.12, 0, 0]}
+        width={1.76}
+        height={3.12}
+        intensity={isEvening ? 0.2 : 4.2}
+        color={isEvening ? '#253552' : '#F4F7FF'}
       />
 
-      {/* Soft Gallery Fill Lights so walls and exhibits are always crisp and bright */}
+      {/* Soft Gallery Wall-Wash & Ceiling Bounce Lights */}
       <pointLight
-        ref={fillLightRef}
-        position={[0, 3.3, -2.8]}
-        color="#FFF6E6"
-        intensity={12}
+        ref={bounceLightRef}
+        position={[0, 3.25, -2.5]}
+        color="#FFF3DF"
+        intensity={isEvening ? 5.5 : 8.5}
         distance={13}
-        decay={1.4}
+        decay={1.45}
       />
       <pointLight
-        position={[-3.2, 3.4, 0]}
-        color="#FFF5E4"
-        intensity={lightingMode === 'candlelight' ? 7 : 10}
+        position={[-3.1, 3.3, 0.0]}
+        color="#FFF4E2"
+        intensity={isEvening ? 4.2 : 6.2}
         distance={10}
         decay={1.5}
       />
       <pointLight
-        position={[3.2, 3.4, 0]}
-        color="#FFF5E4"
-        intensity={lightingMode === 'candlelight' ? 7 : 10}
-        distance={10}
-        decay={1.5}
-      />
-      <pointLight
-        position={[0, 3.2, 2.6]}
-        color="#FFF8EC"
-        intensity={lightingMode === 'candlelight' ? 6 : 9}
+        position={[3.1, 3.3, 0.0]}
+        color="#FFF4E2"
+        intensity={isEvening ? 4.2 : 6.2}
         distance={10}
         decay={1.5}
       />
 
-      <Chandelier lightingMode={lightingMode} />
-      <FloatingGoldDust />
+      {/* Contact Shadows grounding all pedestals, bench & statues */}
+      <ContactShadows
+        position={[0, 0.006, 0]}
+        opacity={0.48}
+        scale={14}
+        blur={1.7}
+        far={2.4}
+        resolution={512}
+        color="#18120c"
+      />
+
+      <ChandelierFixture lightingMode={lightingMode} />
     </group>
   );
 }

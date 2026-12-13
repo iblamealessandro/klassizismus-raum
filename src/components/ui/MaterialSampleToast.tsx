@@ -1,11 +1,9 @@
-import { ArrowRight, Hand, Volume2, VolumeX, X } from 'lucide-react';
-import type { AudioGuideState } from '../../hooks/useAudioGuide';
+import { ArrowRight, Hand, X } from 'lucide-react';
 import type { MaterialSample, StationId } from '../../types/museum';
 
 interface MaterialSampleToastProps {
   sample: MaterialSample;
   highContrast: boolean;
-  audioGuide: AudioGuideState;
   onClose: () => void;
   onJumpToStation: (id: StationId) => void;
 }
@@ -13,13 +11,9 @@ interface MaterialSampleToastProps {
 export function MaterialSampleToast({
   sample,
   highContrast,
-  audioGuide,
   onClose,
   onJumpToStation,
 }: MaterialSampleToastProps) {
-  const trackId = `sample-${sample.id}`;
-  const isPlaying = audioGuide.isSpeaking && audioGuide.activeTrackId === trackId;
-
   return (
     <div
       role="region"
@@ -61,26 +55,11 @@ export function MaterialSampleToast({
       <p className="mt-2.5 text-sm leading-relaxed">{sample.hapticDescription}</p>
       <p className="mt-2 text-xs leading-relaxed text-[#4A5D6A]">{sample.originAndCraft}</p>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#B8965A]/25">
-        <button
-          type="button"
-          disabled={!audioGuide.isSupported}
-          onClick={() =>
-            audioGuide.speak(
-              trackId,
-              `${sample.title}. ${sample.hapticDescription} ${sample.originAndCraft}`
-            )
-          }
-          className="inline-flex items-center gap-1 rounded-lg border border-[#B8965A]/45 px-2.5 py-1 text-xs font-semibold hover:bg-[#EDE7DC] cursor-pointer disabled:opacity-50"
-        >
-          {isPlaying ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-          <span>{isPlaying ? 'Stopp' : 'Vorlesen'}</span>
-        </button>
-
+      <div className="mt-3 flex items-center justify-end pt-2 border-t border-[#B8965A]/25">
         <button
           type="button"
           onClick={() => onJumpToStation(sample.relatedStationId)}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#181B20] px-2.5 py-1 text-xs font-semibold text-[#F7F4EE] hover:bg-[#2E343E] cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-lg bg-[#181B20] px-3 py-1.5 text-xs font-semibold text-[#F7F4EE] hover:bg-[#2E343E] cursor-pointer"
         >
           <span>{sample.relatedStationLabel}</span>
           <ArrowRight className="h-3.5 w-3.5" />

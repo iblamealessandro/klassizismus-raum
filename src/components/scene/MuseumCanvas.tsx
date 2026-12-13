@@ -1,3 +1,4 @@
+import { useCallback, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import type {
@@ -12,6 +13,7 @@ import { ExhibitsWall1 } from './ExhibitsWall1';
 import { ExhibitsWall2 } from './ExhibitsWall2';
 import { ExhibitsWall3 } from './ExhibitsWall3';
 import { LightingRig } from './LightingRig';
+import { MuseumPostProcessing } from './MuseumPostProcessing';
 import { RoomArchitecture } from './RoomArchitecture';
 import { StationHotspot } from './StationHotspot';
 
@@ -21,10 +23,12 @@ interface MuseumCanvasProps {
   lightingMode: LightingMode;
   desiredPosition: [number, number, number];
   desiredTarget: [number, number, number];
+  desiredFov: number;
   transitionKey: number;
   isIntroActive: boolean;
   isModalOpen: boolean;
   highContrast: boolean;
+  showMarkers: boolean;
   onSelectStation: (id: StationId) => void;
   onOpenWallText: () => void;
   onSelectMaterialSample: (id: MaterialSampleId) => void;
@@ -37,10 +41,12 @@ export function MuseumCanvas({
   lightingMode,
   desiredPosition,
   desiredTarget,
+  desiredFov,
   transitionKey,
   isIntroActive,
   isModalOpen,
   highContrast,
+  showMarkers,
   onSelectStation,
   onOpenWallText,
   onSelectMaterialSample,
@@ -49,35 +55,71 @@ export function MuseumCanvas({
   const station8 = stations.find((s) => s.id === 'schadow-prinzessinnen')!;
   const station9 = stations.find((s) => s.id === 'kassettendecke')!;
   const hideLabels = isIntroActive || isModalOpen;
+  const isEvening = lightingMode === 'candlelight';
+
+  const [walkTarget, setWalkTarget] = useState<[number, number, number] | null>(null);
+  const [walkKey, setWalkKey] = useState(0);
+
+  const handleWalkToFloorPoint = useCallback((point: [number, number, number]) => {
+    setWalkTarget(point);
+    setWalkKey((k) => k + 1);
+  }, []);
+
+  // Create shadow-casting Sun DirectionalLight outside South Casement Windows for GodraysPass
+  const sunLight = useMemo(() => {
+    const light = new THREE.DirectionalLight('#FFF3DA', 3.4);
+    light.position.set(5.6, 4.7, 10.2);
+    light.target.position.set(0.2, 0.6, -2.2);
+    light.castShadow = true;
+    light.shadow.autoUpdate = true;
+    light.shadow.mapSize.set(2048, 2048);
+    light.shadow.camera.left = -9;
+    light.shadow.camera.right = 9;
+    light.shadow.camera.top = 7;
+    light.shadow.camera.bottom = -3;
+    light.shadow.camera.near = 1;
+    light.shadow.camera.far = 26;
+    light.shadow.bias = -0.0004;
+    light.shadow.normalBias = 0.018;
+    light.shadow.camera.updateProjectionMatrix();
+    light.updateMatrixWorld();
+    light.target.updateMatrixWorld();
+    return light;
+  }, []);
 
   return (
     <div className="fixed inset-0 h-full w-full bg-[#181B20]">
       <Canvas
-        shadows
-        dpr={[1, 1.75]}
-        camera={{ fov: 70, near: 0.1, far: 45, position: [0, 1.75, 3.6] }}
+        shadows="percentage"
+        dpr={[1, 2]}
+        camera={{ fov: 55, near: 0.1, far: 50, position: [0, 1.65, 3.6] }}
         gl={{
-          antialias: true,
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          antialias: false,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.NoToneMapping,
         }}
       >
         <color
           attach="background"
-          args={[lightingMode === 'daylight' ? '#2A343B' : '#181B20']}
+          args={[isEvening ? '#121722' : '#D9E4EC']}
         />
 
-        <LightingRig lightingMode={lightingMode} />
+        <primitive object={sunLight} />
+        <primitive object={sunLight.target} />
+
+        <LightingRig lightingMode={lightingMode} sunLight={sunLight} />
 
         <RoomArchitecture
+          lightingMode={lightingMode}
           onSelectCeiling={() => onSelectStation('kassettendecke')}
-          onSelectWallText={onOpenWallText}
-          highContrast={highContrast}
+          onWalkToFloorPoint={handleWalkToFloorPoint}
         />
 
         <ExhibitsWall1
           stations={stations}
           activeStationId={activeStationId}
+          lightingMode={lightingMode}
+          showMarkers={showMarkers}
           hideLabels={hideLabels}
           highContrast={highContrast}
           onSelectStation={onSelectStation}
@@ -86,6 +128,8 @@ export function MuseumCanvas({
         <ExhibitsWall2
           stations={stations}
           activeStationId={activeStationId}
+          lightingMode={lightingMode}
+          showMarkers={showMarkers}
           hideLabels={hideLabels}
           highContrast={highContrast}
           onSelectStation={onSelectStation}
@@ -96,6 +140,7 @@ export function MuseumCanvas({
           stations={stations}
           activeStationId={activeStationId}
           lightingMode={lightingMode}
+          showMarkers={showMarkers}
           hideLabels={hideLabels}
           highContrast={highContrast}
           onSelectStation={onSelectStation}
@@ -106,18 +151,19 @@ export function MuseumCanvas({
         <CenterPieces
           station8={station8}
           activeStationId={activeStationId}
+          showMarkers={showMarkers}
           hideLabels={hideLabels}
           highContrast={highContrast}
           onSelectStation={onSelectStation}
         />
 
-        {/* Station 9 Hotspot at Ceiling Plaque */}
+        {/* Station 9 Discreet Marker on Coffer Beam (never occluding Chandelier_03) */}
         <StationHotspot
           position={station9.hotspotPosition}
           number={station9.number}
           label={station9.shortTitle}
           active={activeStationId === station9.id}
-          hideLabels={hideLabels}
+          visible={showMarkers && !hideLabels}
           highContrast={highContrast}
           onSelect={() => onSelectStation(station9.id)}
         />
@@ -125,10 +171,15 @@ export function MuseumCanvas({
         <CameraRig
           desiredPosition={desiredPosition}
           desiredTarget={desiredTarget}
+          desiredFov={desiredFov}
           transitionKey={transitionKey}
+          walkTarget={walkTarget}
+          walkKey={walkKey}
           isIntroActive={isIntroActive}
           isModalOpen={isModalOpen}
         />
+
+        <MuseumPostProcessing sunLight={sunLight} isEvening={isEvening} />
       </Canvas>
     </div>
   );
