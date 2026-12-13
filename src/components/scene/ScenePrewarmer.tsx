@@ -8,7 +8,6 @@ const PRELOAD_MODEL_URLS = [
   '/assets/models/ClassicConsole_01/ClassicConsole_01_1k.gltf',
   '/assets/models/marble_bust_01/marble_bust_01_1k.gltf',
   '/assets/models/sketchfab/brandenburger-tor.glb',
-  '/assets/models/sketchfab/classical-statue.glb',
   '/assets/models/sketchfab/portland-vase.glb',
 ];
 

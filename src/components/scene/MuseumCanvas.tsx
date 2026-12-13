@@ -40,6 +40,7 @@ interface MuseumCanvasProps {
   onOpenWallText: () => void;
   onSelectMaterialSample: (id: MaterialSampleId) => void;
   onOpenAnalogDigital: () => void;
+  onSelectSouthPlaque: () => void;
 }
 
 export function MuseumCanvas({
@@ -60,6 +61,7 @@ export function MuseumCanvas({
   onOpenWallText,
   onSelectMaterialSample,
   onOpenAnalogDigital,
+  onSelectSouthPlaque,
 }: MuseumCanvasProps) {
   const station8 = stations.find((s) => s.id === 'schadow-prinzessinnen')!;
   const station9 = stations.find((s) => s.id === 'kassettendecke')!;
@@ -108,8 +110,8 @@ export function MuseumCanvas({
     <div className="fixed inset-0 h-full w-full bg-[#181B20]">
       <Canvas
         shadows="percentage"
-        dpr={[1, 2]}
-        camera={{ fov: 55, near: 0.1, far: 50, position: [0, 1.65, 3.32] }}
+        dpr={[1, 1.5]}
+        camera={{ fov: 55, near: 0.1, far: 50, position: [0, 1.65, 3.2] }}
         gl={{
           antialias: false,
           powerPreference: 'high-performance',
@@ -134,6 +136,7 @@ export function MuseumCanvas({
           highContrast={highContrast}
           onFocusPoint={onFocusPoint}
           onWalkToFloorPoint={handleWalkToFloorPoint}
+          onSelectSouthPlaque={onSelectSouthPlaque}
         />
 
         <ExhibitsWall1
@@ -174,6 +177,7 @@ export function MuseumCanvas({
 
         <CenterPieces
           station8={station8}
+          lightingMode={lightingMode}
           activeStationId={activeStationId}
           showMarkers={showMarkers}
           hideLabels={hideLabels}

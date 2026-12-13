@@ -44,6 +44,7 @@ export function MuseumPostProcessing({
       composer.addPass(renderPass);
 
       const n8aoPass = new N8AOPostPass(scene, camera, size.width, size.height);
+      n8aoPass.setQualityMode('Medium');
       n8aoPass.configuration.gammaCorrection = false;
       n8aoPass.configuration.aoRadius = 0.72;
       n8aoPass.configuration.intensity = 2.05;
@@ -58,7 +59,7 @@ export function MuseumPostProcessing({
           maxDensity: 0.3,
           distanceAttenuation: 2,
           color: new THREE.Color('#ffeed2'),
-          raymarchSteps: 60,
+          raymarchSteps: 40,
           blur: true,
           gammaCorrection: false,
         }

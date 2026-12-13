@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, Info, X } from 'lucide-react';
 import {
   EXHIBIT_STATIONS,
   MATERIAL_SAMPLES,
@@ -36,6 +37,7 @@ export function App() {
   const [activeStationId, setActiveStationId] = useState<StationId | null>(null);
   const [activeMaterialId, setActiveMaterialId] = useState<MaterialSampleId | null>(null);
   const [isColumnOrdersOpen, setIsColumnOrdersOpen] = useState(false);
+  const [isPlaqueHintOpen, setIsPlaqueHintOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
 
   const [desiredPosition, setDesiredPosition] = useState<[number, number, number]>(
@@ -91,9 +93,10 @@ export function App() {
     setIsTourRunning(false);
     setActiveStationId(null);
     setActiveMaterialId(null);
+    setIsPlaqueHintOpen(false);
     setActiveZone('wall1');
     setIsColumnOrdersOpen(true);
-    triggerCamera([-3.62, 1.65, 0.0], [-5.82, 1.78, 0.0], 50);
+    triggerCamera([-3.4, 1.65, 0.0], [-5.88, 2.15, 0.0], 50);
   }, [triggerCamera]);
 
   const handleSelectZone = useCallback(
@@ -102,6 +105,7 @@ export function App() {
       setActiveStationId(null);
       setActiveMaterialId(null);
       setIsColumnOrdersOpen(false);
+      setIsPlaqueHintOpen(false);
       setActiveZone(zone);
       const preset = ROOM_ZONE_PRESETS[zone];
       const fov =
@@ -126,12 +130,13 @@ export function App() {
       if (!station) return;
       setActiveMaterialId(null);
       setIsColumnOrdersOpen(false);
+      setIsPlaqueHintOpen(false);
       setActiveZone(station.zone);
       setActiveStationId(station.id);
       triggerCamera(
         station.cameraPosition,
         station.cameraTarget,
-        station.id === 'kassettendecke' ? 58 : 50
+        station.id === 'kassettendecke' ? 58 : 54
       );
     },
     [triggerCamera]
@@ -142,9 +147,20 @@ export function App() {
     setActiveStationId(null);
     setActiveMaterialId(null);
     setIsColumnOrdersOpen(false);
+    setIsPlaqueHintOpen(false);
     setActiveZone('wall2');
     triggerCamera(WALL_TEXT.cameraPosition, WALL_TEXT.cameraTarget, 50);
     setActiveModal('wallText');
+  }, [triggerCamera]);
+
+  const handleSelectSouthPlaque = useCallback(() => {
+    setIsTourRunning(false);
+    setActiveStationId(null);
+    setActiveMaterialId(null);
+    setIsColumnOrdersOpen(false);
+    setActiveZone('overview');
+    setIsPlaqueHintOpen(true);
+    triggerCamera([2.04, 1.65, 3.2], [2.04, 1.58, 4.97], 40);
   }, [triggerCamera]);
 
   const handleStartTour = useCallback(() => {
@@ -200,6 +216,10 @@ export function App() {
         setIsColumnOrdersOpen(false);
         return;
       }
+      if (isPlaqueHintOpen) {
+        setIsPlaqueHintOpen(false);
+        return;
+      }
       if (activeMaterialId) {
         setActiveMaterialId(null);
         return;
@@ -215,7 +235,14 @@ export function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeMaterialId, activeModal, activeStationId, isColumnOrdersOpen, isTourRunning]);
+  }, [
+    activeMaterialId,
+    activeModal,
+    activeStationId,
+    isColumnOrdersOpen,
+    isPlaqueHintOpen,
+    isTourRunning,
+  ]);
 
   return (
     <div
@@ -241,9 +268,11 @@ export function App() {
         onOpenWallText={handleFocusWallText}
         onSelectMaterialSample={(sampleId) => {
           setIsColumnOrdersOpen(false);
+          setIsPlaqueHintOpen(false);
           setActiveMaterialId(sampleId);
         }}
         onOpenAnalogDigital={() => setActiveModal('analogDigital')}
+        onSelectSouthPlaque={handleSelectSouthPlaque}
       />
 
       {isIntroActive && (
@@ -324,6 +353,58 @@ export function App() {
           onClose={() => setIsColumnOrdersOpen(false)}
           onJumpToBrandenburg={() => handleSelectStation('brandenburger-tor')}
         />
+      )}
+
+      {!isIntroActive && isPlaqueHintOpen && !activeMaterial && !isColumnOrdersOpen && activeModal === null && (
+        <div
+          role="region"
+          aria-label="Hinweis zur didaktischen Rekonstruktion"
+          className={`fixed left-3 bottom-24 z-40 w-[calc(100vw-1.5rem)] sm:w-96 rounded-2xl border p-4 shadow-2xl backdrop-blur-md select-text ${
+            highContrast
+              ? 'border-black bg-white text-black'
+              : 'border-[#B8965A]/55 bg-[#F7F4EE]/96 text-[#181B20]'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#B8965A]/45 bg-[#EDE7DC]">
+                <Info className="h-4 w-4 text-[#8A6D38]" />
+              </span>
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#8A6D38]">
+                  Ausstellungshinweis (Südwand)
+                </div>
+                <h3 className="font-serif-museum text-lg font-semibold leading-tight">
+                  Didaktische Rekonstruktion
+                </h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsPlaqueHintOpen(false)}
+              aria-label="Hinweis schließen"
+              className="rounded-lg p-1 hover:bg-black/10 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <p className="mt-2.5 text-sm leading-relaxed text-[#252930]">
+            Raumhülle, Wandgliederung und Kassettendecke wurden für diesen digitalen Salon nach klassizistischen Vorbildern um 1790 rekonstruiert.
+          </p>
+          <div className="mt-3 flex items-center justify-end pt-2 border-t border-[#B8965A]/25">
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlaqueHintOpen(false);
+                handleSelectStation('kassettendecke');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#181B20] px-3 py-1.5 text-xs font-semibold text-[#F7F4EE] hover:bg-[#2E343E] cursor-pointer"
+            >
+              <span>Weiterblick zur Kassettendecke (Station 9)</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
       )}
 
       {activeModal === 'wallText' && (

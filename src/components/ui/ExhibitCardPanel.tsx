@@ -44,7 +44,7 @@ export function ExhibitCardPanel({
   return (
     <aside
       aria-label={`Objektkarte Station ${station.number}`}
-      className={`fixed top-20 sm:top-16 bottom-28 sm:bottom-28 right-3 z-40 w-[calc(100vw-1.5rem)] sm:w-[380px] flex flex-col rounded-2xl border shadow-2xl backdrop-blur-md overflow-hidden select-text ${
+      className={`fixed top-20 sm:top-16 bottom-28 sm:bottom-28 right-3 z-40 w-[calc(100vw-1.5rem)] sm:w-[340px] flex flex-col rounded-2xl border shadow-2xl backdrop-blur-md overflow-hidden select-text ${
         highContrast
           ? 'border-black bg-white text-black'
           : 'border-[#B8965A]/45 bg-[#F7F4EE]/96 text-[#181B20]'

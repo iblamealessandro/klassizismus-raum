@@ -162,27 +162,47 @@ function drawWallTextBoard(canvas: HTMLCanvasElement, ctx: CanvasRenderingContex
 function drawSouthPlaque(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
   const w = canvas.width;
   const h = canvas.height;
-  drawClassicBorder(ctx, w, h, '#F4EFE4', '#B8965A');
+
+  ctx.fillStyle = '#F4EFE4';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = '#B8965A';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(48, 48, w - 96, h - 96);
+
+  ctx.lineWidth = 5;
+  ctx.strokeRect(76, 76, w - 152, h - 152);
 
   ctx.fillStyle = '#8A6D38';
   ctx.textAlign = 'center';
-  ctx.font = '700 22px Inter, sans-serif';
-  ctx.fillText('AUSSTELLUNGSHINWEIS', w / 2, 100);
+  ctx.font = '700 50px Inter, sans-serif';
+  ctx.fillText('AUSSTELLUNGSHINWEIS', w / 2, 195);
+
+  ctx.strokeStyle = '#C4A05A';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - 220, 240);
+  ctx.lineTo(w / 2 + 220, 240);
+  ctx.stroke();
 
   ctx.fillStyle = '#181B20';
-  ctx.font = '700 42px Georgia, serif';
-  ctx.fillText('Didaktische Rekonstruktion', w / 2, 174);
+  ctx.font = '700 100px Georgia, serif';
+  ctx.fillText('Didaktische Rekonstruktion', w / 2, 375);
 
-  ctx.fillStyle = '#4A5D6A';
-  ctx.font = '400 23px Inter, sans-serif';
+  ctx.fillStyle = '#374752';
+  ctx.font = '500 50px Inter, sans-serif';
   wrapText(
     ctx,
-    'Raumhülle und Kassettendecke wurden nach klassizistischen Vorbildern um 1790 rekonstruiert.',
+    'Raumhülle, Wandgliederung und Kassettendecke wurden nach klassizistischen Vorbildern um 1790 rekonstruiert. Alle ausgestellten Kunstwerke sind historisch belegte Originale.',
     w / 2,
-    242,
-    w - 140,
-    34
+    515,
+    w - 240,
+    72
   );
+
+  ctx.fillStyle = '#8A6D38';
+  ctx.font = '600 40px Inter, sans-serif';
+  ctx.fillText('Anklicken für Leseposition und Weiterblick zur Kassettendecke', w / 2, 895);
 }
 
 function drawQrBoard(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
@@ -512,8 +532,8 @@ export function getProceduralCanvasTexture(key: ArtworkFallbackKey): THREE.Canva
     width = 1024;
     height = 1024;
   } else if (key === 'south-plaque') {
-    width = 1024;
-    height = 384;
+    width = 2048;
+    height = 1024;
   } else if (key === 'qr-board') {
     width = 640;
     height = 640;
@@ -583,7 +603,7 @@ export function getProceduralCanvasTexture(key: ArtworkFallbackKey): THREE.Canva
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   texture.needsUpdate = true;
   canvasTextureCache.set(key, texture);
   return texture;

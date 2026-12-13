@@ -23,7 +23,7 @@ const EYE_Y = 1.65;
 const MIN_PITCH = THREE.MathUtils.degToRad(-70);
 const MAX_PITCH = THREE.MathUtils.degToRad(75);
 const MIN_FOV = 26;
-const MAX_FOV = 68;
+const MAX_FOV = 74;
 const DRAG_SENSITIVITY = 0.0016;
 const GLIDE_DURATION_MS = 750;
 
@@ -290,7 +290,7 @@ export function CameraRig({
     if (isIntroActive) {
       const t = clock.getElapsedTime();
       const swayX = Math.sin(t * 0.2) * 0.9;
-      camera.position.set(swayX, EYE_Y, 3.32);
+      camera.position.set(swayX, EYE_Y, 3.2);
       const look = new THREE.Vector3(swayX * 0.35, 1.85, -4.5);
       const { yaw, pitch } = computeYawPitch(camera.position, look);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');

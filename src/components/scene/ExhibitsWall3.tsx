@@ -7,7 +7,7 @@ import type {
   MaterialSampleId,
   StationId,
 } from '../../types/museum';
-import { useMonolithicMarblePbr } from '../../utils/pbrTextures';
+import { useMonolithicMarblePbr, usePbrTextureSet } from '../../utils/pbrTextures';
 import { getProceduralCanvasTexture } from '../../utils/proceduralTextures';
 import { FramedArtwork } from './FramedArtwork';
 import { InteractiveHintBadge } from './InteractiveHintBadge';
@@ -17,6 +17,13 @@ import {
   GeorgesJacobArmchairReplica,
   ValadierCandelabraReplica,
 } from './Wall3Replicas';
+
+const SAMPLE_MARBLE_NORMAL = new THREE.Vector2(0.5, 0.5);
+const SAMPLE_GOLD_NORMAL = new THREE.Vector2(0.16, 0.16);
+const SAMPLE_STUCCO_NORMAL = new THREE.Vector2(0.24, 0.24);
+const SAMPLE_ROSETTE_OUTER = Array.from({ length: 16 }, (_, i) => (i * Math.PI * 2) / 16);
+const SAMPLE_ROSETTE_INNER = Array.from({ length: 12 }, (_, i) => (i * Math.PI * 2) / 12);
+const SAMPLE_PEARL_ZS = Array.from({ length: 7 }, (_, i) => -0.048 + i * 0.016);
 
 interface ExhibitsWall3Props {
   stations: ExhibitStation[];
@@ -189,8 +196,57 @@ function MaterialStationConsole({
   onOpenAnalogDigital: () => void;
 }) {
   const marble = useMonolithicMarblePbr();
+  const finePlaster = usePbrTextureSet('plastered_wall_02', 6, 6);
   const qrTexture = useMemo(() => getProceduralCanvasTexture('qr-board'), []);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+
+  const chamferedMarbleGeo = useMemo(() => {
+    const w = 0.11;
+    const d = 0.095;
+    const shape = new THREE.Shape();
+    shape.moveTo(-w / 2, -d / 2);
+    shape.lineTo(w / 2, -d / 2);
+    shape.lineTo(w / 2, d / 2);
+    shape.lineTo(-w / 2, d / 2);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.048,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.012,
+      bevelSegments: 4,
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.computeBoundingBox();
+
+    const posAttr = geo.getAttribute('position');
+    const normAttr = geo.getAttribute('normal');
+    const uvAttr = geo.getAttribute('uv');
+    const box = geo.boundingBox!;
+    const sx = Math.max(box.max.x - box.min.x, 0.001);
+    const sy = Math.max(box.max.y - box.min.y, 0.001);
+    const sz = Math.max(box.max.z - box.min.z, 0.001);
+
+    for (let i = 0; i < posAttr.count; i += 1) {
+      const px = (posAttr.getX(i) - box.min.x) / sx;
+      const py = (posAttr.getY(i) - box.min.y) / sy;
+      const pz = (posAttr.getZ(i) - box.min.z) / sz;
+      const nx = Math.abs(normAttr.getX(i));
+      const ny = Math.abs(normAttr.getY(i));
+      const nz = Math.abs(normAttr.getZ(i));
+
+      if (ny >= nx && ny >= nz) {
+        uvAttr.setXY(i, px, pz);
+      } else if (nx >= nz) {
+        uvAttr.setXY(i, pz, py);
+      } else {
+        uvAttr.setXY(i, px, py);
+      }
+    }
+    uvAttr.needsUpdate = true;
+    return geo;
+  }, []);
 
   const tweakPortlandVaseMaterial = useCallback((mesh: THREE.Mesh) => {
     const oldMat = mesh.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
@@ -206,9 +262,9 @@ function MaterialStationConsole({
     });
   }, []);
 
-  // Console sits on floor at [5.22, 0, 2.65], facing -X; tabletop height normalized to y = 0.88
+  // Console sits on floor at [5.24, 0, 3.2], facing -X; tabletop height normalized to y = 0.88
   return (
-    <group position={[5.22, 0, 2.65]} rotation={[0, -Math.PI / 2, 0]}>
+    <group position={[5.24, 0, 3.2]} rotation={[0, -Math.PI / 2, 0]}>
       {/* Poly Haven ClassicConsole_01: clicking table focuses view without opening ExhibitCardPanel */}
       <group
         onClick={(e) => {
@@ -226,9 +282,9 @@ function MaterialStationConsole({
         />
       </group>
 
-      {/* Sample 1: Polished Carrara Marble Block */}
+      {/* Sample 1 (x = -0.52): Chamfered Carrara Marble Block with marble_01 PBR + rough-chiseled lower strip */}
       <group
-        position={[-0.48, 0.88, 0.03]}
+        position={[-0.52, 0.88, 0.02]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectSample('sample-marble');
@@ -247,12 +303,25 @@ function MaterialStationConsole({
           <boxGeometry args={[0.2, 0.024, 0.18]} />
           <meshStandardMaterial color="#1F242C" roughness={0.68} />
         </mesh>
-        <mesh position={[0, 0.068, 0]} castShadow>
-          <boxGeometry args={[0.14, 0.09, 0.12]} />
+        {/* Rough-sawn lower edge of the Carrara sample */}
+        <mesh position={[0, 0.032, 0]} castShadow>
+          <boxGeometry args={[0.136, 0.016, 0.12]} />
           <meshStandardMaterial
-            color="#F2EDE4"
+            color="#E5DFD3"
+            map={marble.diff}
+            normalMap={finePlaster.nor}
+            normalScale={SAMPLE_MARBLE_NORMAL}
+            roughnessMap={marble.rough}
+            roughness={0.72}
+          />
+        </mesh>
+        {/* Polished beveled Carrara marble upper block */}
+        <mesh position={[0, 0.052, 0]} geometry={chamferedMarbleGeo} castShadow receiveShadow>
+          <meshStandardMaterial
+            color="#F5F1E9"
             map={marble.diff}
             normalMap={marble.nor}
+            normalScale={SAMPLE_MARBLE_NORMAL}
             roughnessMap={marble.rough}
             roughness={0.22}
           />
@@ -272,9 +341,9 @@ function MaterialStationConsole({
         )}
       </group>
 
-      {/* Sample 2: Half-Gilded Walnut Profile */}
+      {/* Sample 2 (x = -0.26): Multi-Stepped Classical Profiled Walnut & Gold-Leaf Molding */}
       <group
-        position={[-0.18, 0.88, 0.03]}
+        position={[-0.26, 0.88, 0.02]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectSample('sample-gilded-wood');
@@ -293,14 +362,64 @@ function MaterialStationConsole({
           <boxGeometry args={[0.2, 0.024, 0.18]} />
           <meshStandardMaterial color="#1F242C" roughness={0.68} />
         </mesh>
-        <mesh position={[-0.034, 0.055, 0]} castShadow>
-          <boxGeometry args={[0.068, 0.06, 0.12]} />
-          <meshStandardMaterial color="#583B24" roughness={0.6} />
+        {/* Left Carved Walnut Half: stepped plinth, cove, pearl beads & cyma profile */}
+        <group position={[-0.036, 0.024, 0]}>
+          <mesh position={[0, 0.01, 0]} castShadow>
+            <boxGeometry args={[0.068, 0.02, 0.13]} />
+            <meshStandardMaterial color="#5A3921" normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} roughness={0.58} />
+          </mesh>
+          <mesh position={[0, 0.027, 0]} castShadow>
+            <boxGeometry args={[0.056, 0.015, 0.13]} />
+            <meshStandardMaterial color="#4D301B" normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} roughness={0.6} />
+          </mesh>
+          <mesh position={[0, 0.042, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.022, 0.022, 0.13, 64]} />
+            <meshStandardMaterial color="#5A3921" normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} roughness={0.54} />
+          </mesh>
+          <mesh position={[0, 0.057, 0]} castShadow>
+            <boxGeometry args={[0.062, 0.014, 0.13]} />
+            <meshStandardMaterial color="#674228" normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} roughness={0.56} />
+          </mesh>
+          {SAMPLE_PEARL_ZS.map((pz) => (
+            <mesh key={`pw-${pz}`} position={[-0.028, 0.042, pz]}>
+              <sphereGeometry args={[0.0055, 16, 16]} />
+              <meshStandardMaterial color="#6A452A" roughness={0.55} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Center Chalk-Gesso & Red Bolus Preparation Strip */}
+        <mesh position={[0, 0.052, 0]} castShadow>
+          <boxGeometry args={[0.008, 0.056, 0.13]} />
+          <meshStandardMaterial color="#8E3429" roughness={0.52} />
         </mesh>
-        <mesh position={[0.036, 0.055, 0]} castShadow>
-          <boxGeometry args={[0.068, 0.06, 0.12]} />
-          <meshStandardMaterial color="#D4AF5A" metalness={0.86} roughness={0.2} />
-        </mesh>
+
+        {/* Right Burnished Leaf-Gold Half: matching multi-stepped neoclassical profile */}
+        <group position={[0.036, 0.024, 0]}>
+          <mesh position={[0, 0.01, 0]} castShadow>
+            <boxGeometry args={[0.068, 0.02, 0.13]} />
+            <meshStandardMaterial color="#D8B256" metalness={0.86} roughness={0.24} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} />
+          </mesh>
+          <mesh position={[0, 0.027, 0]} castShadow>
+            <boxGeometry args={[0.056, 0.015, 0.13]} />
+            <meshStandardMaterial color="#C89E44" metalness={0.84} roughness={0.26} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} />
+          </mesh>
+          <mesh position={[0, 0.042, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.022, 0.022, 0.13, 64]} />
+            <meshStandardMaterial color="#DFBA60" metalness={0.88} roughness={0.2} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} />
+          </mesh>
+          <mesh position={[0, 0.057, 0]} castShadow>
+            <boxGeometry args={[0.062, 0.014, 0.13]} />
+            <meshStandardMaterial color="#D5AF54" metalness={0.86} roughness={0.22} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} />
+          </mesh>
+          {SAMPLE_PEARL_ZS.map((pz) => (
+            <mesh key={`pg-${pz}`} position={[0.028, 0.042, pz]}>
+              <sphereGeometry args={[0.0055, 16, 16]} />
+              <meshStandardMaterial color="#E5C56D" metalness={0.88} roughness={0.18} />
+            </mesh>
+          ))}
+        </group>
+
         {hoveredItem === 'Vergoldetes Nussbaumholz' && (
           <Html
             position={[0, 0.22, 0]}
@@ -316,53 +435,9 @@ function MaterialStationConsole({
         )}
       </group>
 
-      {/* Sample 3: Molded Stucco Rosette */}
+      {/* Sample 4 (x = 0.00 -> exact z = +3.2 beneath painting): Real 3D Scan of the Portland Vase */}
       <group
-        position={[0.12, 0.88, 0.03]}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelectSample('sample-stucco');
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHoveredItem('Stuck-Rosette');
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          setHoveredItem(null);
-          document.body.style.cursor = 'auto';
-        }}
-      >
-        <mesh position={[0, 0.012, 0]} castShadow>
-          <boxGeometry args={[0.2, 0.024, 0.18]} />
-          <meshStandardMaterial color="#1F242C" roughness={0.68} />
-        </mesh>
-        <mesh position={[0, 0.044, 0]} castShadow>
-          <cylinderGeometry args={[0.075, 0.08, 0.04, 64]} />
-          <meshStandardMaterial color="#E6DFD2" roughness={0.82} />
-        </mesh>
-        <mesh position={[0, 0.07, 0]}>
-          <cylinderGeometry args={[0.034, 0.045, 0.022, 64]} />
-          <meshStandardMaterial color="#EFE9DD" roughness={0.8} />
-        </mesh>
-        {hoveredItem === 'Stuck-Rosette' && (
-          <Html
-            position={[0, 0.22, 0]}
-            center
-            zIndexRange={[15, 0]}
-            wrapperClass="r3f-tooltip-wrapper"
-            style={{ pointerEvents: 'none' }}
-          >
-            <div className="pointer-events-none whitespace-nowrap rounded-md border border-[#B8965A]/70 bg-[#181B20]/92 px-2 py-0.5 text-[11px] font-semibold text-[#F7F4EE] shadow-lg select-none">
-              Materialprobe: Stuck-Rosette
-            </div>
-          </Html>
-        )}
-      </group>
-
-      {/* Sample 4: Real 3D Scan of the Portland Vase (Matte Wedgwood Midnight-Blue / Black-Blue) */}
-      <group
-        position={[0.42, 0.88, 0.03]}
+        position={[0.0, 0.88, 0.02]}
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
@@ -413,10 +488,122 @@ function MaterialStationConsole({
         )}
       </group>
 
-      {/* Minimalist Brushed-Brass QR Stand */}
+      {/* Sample 3 (x = +0.26): 64-Segment Multi-Tiered White Gypsum Stucco Rosette Relief */}
       <group
-        position={[0.64, 0.88, 0.05]}
-        rotation={[0, -0.3, 0]}
+        position={[0.26, 0.88, 0.02]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelectSample('sample-stucco');
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHoveredItem('Stuck-Rosette');
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          setHoveredItem(null);
+          document.body.style.cursor = 'auto';
+        }}
+      >
+        <mesh position={[0, 0.012, 0]} castShadow>
+          <boxGeometry args={[0.2, 0.024, 0.18]} />
+          <meshStandardMaterial color="#1F242C" roughness={0.68} />
+        </mesh>
+        {/* Stepped White Stucco Medallion Disk (64 segments) */}
+        <mesh position={[0, 0.032, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.076, 0.082, 0.016, 64]} />
+          <meshStandardMaterial
+            color="#E8E1D4"
+            normalMap={finePlaster.nor}
+            normalScale={SAMPLE_STUCCO_NORMAL}
+            roughnessMap={finePlaster.rough}
+            roughness={0.84}
+          />
+        </mesh>
+        {/* Outer Molded Stucco Rim Ring (64 segments) */}
+        <mesh position={[0, 0.04, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <torusGeometry args={[0.074, 0.006, 20, 64]} />
+          <meshStandardMaterial
+            color="#F2ECE1"
+            normalMap={finePlaster.nor}
+            normalScale={SAMPLE_STUCCO_NORMAL}
+            roughnessMap={finePlaster.rough}
+            roughness={0.8}
+          />
+        </mesh>
+        {/* 16 Sculpted Radial Acanthus Petals in White Gypsum */}
+        {SAMPLE_ROSETTE_OUTER.map((ang) => (
+          <mesh
+            key={`sro-${ang}`}
+            position={[Math.cos(ang) * 0.052, 0.045, Math.sin(ang) * 0.052]}
+            rotation={[0, -ang, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.032, 0.009, 0.011]} />
+            <meshStandardMaterial
+              color="#F4EFE6"
+              normalMap={finePlaster.nor}
+              normalScale={SAMPLE_STUCCO_NORMAL}
+              roughness={0.82}
+            />
+          </mesh>
+        ))}
+        {/* Inner Stucco Ring (64 segments) */}
+        <mesh position={[0, 0.049, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <torusGeometry args={[0.036, 0.0045, 20, 64]} />
+          <meshStandardMaterial
+            color="#EBE4D8"
+            normalMap={finePlaster.nor}
+            normalScale={SAMPLE_STUCCO_NORMAL}
+            roughness={0.82}
+          />
+        </mesh>
+        {/* 12 Inner Blossom Petals in White Gypsum */}
+        {SAMPLE_ROSETTE_INNER.map((ang) => (
+          <mesh
+            key={`sri-${ang}`}
+            position={[Math.cos(ang) * 0.022, 0.054, Math.sin(ang) * 0.022]}
+            rotation={[0, -ang, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.02, 0.008, 0.008]} />
+            <meshStandardMaterial
+              color="#F6F2EA"
+              normalMap={finePlaster.nor}
+              normalScale={SAMPLE_STUCCO_NORMAL}
+              roughness={0.8}
+            />
+          </mesh>
+        ))}
+        {/* Turned Central Stucco Button (64 segments) */}
+        <mesh position={[0, 0.058, 0]} castShadow>
+          <cylinderGeometry args={[0.011, 0.014, 0.012, 64]} />
+          <meshStandardMaterial
+            color="#F5F0E6"
+            normalMap={finePlaster.nor}
+            normalScale={SAMPLE_STUCCO_NORMAL}
+            roughness={0.78}
+          />
+        </mesh>
+        {hoveredItem === 'Stuck-Rosette' && (
+          <Html
+            position={[0, 0.22, 0]}
+            center
+            zIndexRange={[15, 0]}
+            wrapperClass="r3f-tooltip-wrapper"
+            style={{ pointerEvents: 'none' }}
+          >
+            <div className="pointer-events-none whitespace-nowrap rounded-md border border-[#B8965A]/70 bg-[#181B20]/92 px-2 py-0.5 text-[11px] font-semibold text-[#F7F4EE] shadow-lg select-none">
+              Materialprobe: Stuck-Rosette
+            </div>
+          </Html>
+        )}
+      </group>
+
+      {/* Minimalist Brushed-Brass QR Stand (x = +0.52) */}
+      <group
+        position={[0.52, 0.88, 0.02]}
+        rotation={[0, -0.18, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onOpenAnalogDigital();
@@ -460,9 +647,9 @@ function MaterialStationConsole({
         )}
       </group>
 
-      {/* Discreet Toggleable Hint Badge for the 4 Material Samples */}
+      {/* Discreet Toggleable Hint Badge for the 4 Material Samples (centered at z = +3.2) */}
       <InteractiveHintBadge
-        position={[-0.14, 0.72, 0.34]}
+        position={[0, 0.72, 0.34]}
         label="Materialproben anklicken"
         visible={showMarkers && !hideLabels}
         highContrast={highContrast}
@@ -491,9 +678,9 @@ export function ExhibitsWall3({
 
   return (
     <group>
-      {/* Station 5: Georges Jacob Armchair + Framed Artwork */}
+      {/* Station 5 (z = -3.2): Georges Jacob Armchair + Framed Artwork */}
       <FramedArtwork
-        position={[6.0, 2.25, -2.65]}
+        position={[6.0, 2.36, -3.2]}
         rotationY={-Math.PI / 2}
         width={1.16}
         height={1.2}
@@ -505,11 +692,11 @@ export function ExhibitsWall3({
       />
 
       <group
-        position={[5.05, 0, -2.65]}
+        position={[5.08, 0, -3.2]}
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          onFocusPoint([2.75, 1.65, -2.65], [5.05, 0.82, -2.65], 50);
+          onFocusPoint([2.6, 1.65, -3.2], [5.08, 0.85, -3.2], 50);
         }}
       >
         {/* Multi-Tiered Profiled Carrara Marble & Gilt-Brass Display Podium (y = 0..0.23) */}
@@ -562,10 +749,10 @@ export function ExhibitsWall3({
           <meshStandardMaterial color="#C4A05A" metalness={0.8} roughness={0.28} />
         </mesh>
 
-        {/* Authentic Giltwood & Cream-Gold Damask Georges Jacob Fauteuil Replica (Met Inv. 07.225.107) */}
+        {/* Authentic Giltwood & Cream-Gold Damask Georges Jacob Fauteuil Replica (facing straight -X) */}
         <GeorgesJacobArmchairReplica
           position={[0, 0.23, 0]}
-          rotationY={-Math.PI * 0.44}
+          rotationY={-Math.PI / 2}
         />
       </group>
 
@@ -579,9 +766,9 @@ export function ExhibitsWall3({
         onSelect={() => onSelectStation(jacob.id)}
       />
 
-      {/* Station 6: Luigi Valadier Candelabras + Framed Artwork */}
+      {/* Station 6 (z = 0.0): Luigi Valadier Candelabras symmetrically at z = +-1.15 inside middle bay */}
       <FramedArtwork
-        position={[6.0, 2.22, 0.0]}
+        position={[6.0, 2.36, 0.0]}
         rotationY={-Math.PI / 2}
         width={1.4}
         height={1.12}
@@ -592,16 +779,16 @@ export function ExhibitsWall3({
         onClick={() => onSelectStation(valadier.id)}
       />
       <CandelabraPedestal
-        position={[5.22, 0, -1.08]}
+        position={[5.25, 0, -1.15]}
         lightingMode={lightingMode}
         phaseOffset={0}
-        onFocus={() => onFocusPoint([2.95, 1.65, -0.95], [5.22, 1.25, -1.08], 50)}
+        onFocus={() => onFocusPoint([2.8, 1.65, -1.15], [5.25, 1.22, -1.15], 50)}
       />
       <CandelabraPedestal
-        position={[5.22, 0, 1.08]}
+        position={[5.25, 0, 1.15]}
         lightingMode={lightingMode}
         phaseOffset={2.1}
-        onFocus={() => onFocusPoint([2.95, 1.65, 0.95], [5.22, 1.25, 1.08], 50)}
+        onFocus={() => onFocusPoint([2.8, 1.65, 1.15], [5.25, 1.22, 1.15], 50)}
       />
       <StationHotspot
         position={valadier.hotspotPosition}
@@ -613,12 +800,12 @@ export function ExhibitsWall3({
         onSelect={() => onSelectStation(valadier.id)}
       />
 
-      {/* Station 7: Wedgwood Portland Vase + Material & Sample Console */}
+      {/* Station 7 (z = +3.2): Wedgwood Portland Vase + Material & Sample Console */}
       <FramedArtwork
-        position={[6.0, 2.25, 2.65]}
+        position={[6.0, 2.36, 3.2]}
         rotationY={-Math.PI / 2}
-        width={1.2}
-        height={1.2}
+        width={1.08}
+        height={1.26}
         imageUrl={wedgwood.imageUrl}
         fallbackKey={wedgwood.fallbackKey}
         lightingMode={lightingMode}
@@ -629,7 +816,7 @@ export function ExhibitsWall3({
         showMarkers={showMarkers}
         hideLabels={hideLabels}
         highContrast={highContrast}
-        onFocusConsole={() => onFocusPoint([2.95, 1.65, 2.65], [5.22, 0.96, 2.65], 50)}
+        onFocusConsole={() => onFocusPoint([3.0, 1.65, 3.2], [5.24, 0.96, 3.2], 50)}
         onSelectSample={onSelectMaterialSample}
         onOpenAnalogDigital={onOpenAnalogDigital}
       />

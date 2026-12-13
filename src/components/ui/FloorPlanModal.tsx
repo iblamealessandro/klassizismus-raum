@@ -26,14 +26,14 @@ export function FloorPlanModal({
   onFocusWallText,
 }: FloorPlanModalProps) {
   const stationPositions: Record<StationId, { sx: number; sy: number; labelOffset?: number }> = {
-    'piranesi-pantheon': { ...roomToSvg(-4.4, 2.55) },
-    'brandenburger-tor': { ...roomToSvg(-3.9, -2.55), labelOffset: 30 },
-    'david-sokrates': { ...roomToSvg(-3.15, -4.35) },
-    'kauffmann-telemach': { ...roomToSvg(3.15, -4.35) },
-    'jacob-armstuhl': { ...roomToSvg(3.95, -2.65), labelOffset: 30 },
+    'piranesi-pantheon': { ...roomToSvg(-4.4, 3.2) },
+    'brandenburger-tor': { ...roomToSvg(-3.9, -3.2), labelOffset: 30 },
+    'david-sokrates': { ...roomToSvg(-3.4, -4.35) },
+    'kauffmann-telemach': { ...roomToSvg(3.4, -4.35) },
+    'jacob-armstuhl': { ...roomToSvg(3.95, -3.2), labelOffset: 30 },
     'valadier-kandelaber': { ...roomToSvg(4.05, 0.0) },
-    'wedgwood-portland': { ...roomToSvg(3.85, 2.5), labelOffset: -22 },
-    'schadow-prinzessinnen': { ...roomToSvg(-0.6, 0.35), labelOffset: 34 },
+    'wedgwood-portland': { ...roomToSvg(3.85, 3.2), labelOffset: -22 },
+    'schadow-prinzessinnen': { ...roomToSvg(0.0, 0.55), labelOffset: 34 },
     kassettendecke: { ...roomToSvg(0, -3.2), labelOffset: 24 },
   };
 
@@ -219,20 +219,20 @@ export function FloorPlanModal({
                 </text>
 
                 {/* Furniture Footprints */}
-                {/* Wall 1: Piranesi Bust Pedestal (bottom-left) & Brandenburg Gate Pedestal (top-left) */}
-                <circle cx="156" cy="502" r="12" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
-                <rect x="135" y="156" width="44" height="72" rx="4" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
-                <rect x="646" y="164" width="48" height="48" rx="4" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
-                <circle cx="680" cy="266" r="13" fill="#C4A05A" stroke="#6E5220" strokeWidth="1.5" />
-                <circle cx="680" cy="374" r="13" fill="#C4A05A" stroke="#6E5220" strokeWidth="1.5" />
-                <rect x="652" y="408" width="36" height="88" rx="4" fill="#5A422B" stroke="#181B20" strokeWidth="1.5" />
-                <text x="670" y="514" textAnchor="middle" fontSize="10" fill="#4A5D6A" fontWeight="600">
+                {/* Wall 1: Piranesi Bust Pedestal (z = +3.2) & Brandenburg Gate Pedestal (z = -3.2) */}
+                <circle cx="154" cy="480" r="12" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
+                <rect x="141" y="124" width="46" height="72" rx="4" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
+                {/* Wall 3: Armchair Podium (z = -3.2), Symmetrical Candelabras (z = +-1.15), Console (z = +3.2) */}
+                <rect x="646" y="132" width="56" height="56" rx="4" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
+                <circle cx="682" cy="262" r="13" fill="#C4A05A" stroke="#6E5220" strokeWidth="1.5" />
+                <circle cx="682" cy="378" r="13" fill="#C4A05A" stroke="#6E5220" strokeWidth="1.5" />
+                <rect x="664" y="439" width="36" height="82" rx="4" fill="#5A422B" stroke="#181B20" strokeWidth="1.5" />
+                <text x="674" y="538" textAnchor="middle" fontSize="10" fill="#4A5D6A" fontWeight="600">
                   Materialstation & QR
                 </text>
 
-                {/* Center: Marble Stele & Classical Sculpture (z = +0.35) */}
-                <rect x="367" y="325" width="46" height="24" rx="3" fill="#EAE5DB" stroke="#6E6557" strokeWidth="1.8" />
-                <rect x="435" y="318" width="38" height="38" rx="3" fill="#F2EDE4" stroke="#6E6557" strokeWidth="1.8" />
+                {/* Center: Centered Marble Stele (x = 0, z = +0.55) */}
+                <rect x="394" y="335" width="52" height="25" rx="3" fill="#EAE5DB" stroke="#6E6557" strokeWidth="1.8" />
                 {/* Center: Velvet Bench (z = +2.35) */}
                 <rect x="368" y="420" width="104" height="34" rx="6" fill="#6D323A" stroke="#3D1A1F" strokeWidth="1.5" />
                 <text x="420" y="470" textAnchor="middle" fontSize="11" fill="#4A5D6A" fontWeight="600">

@@ -40,7 +40,7 @@ function MiniColumnOrders({
   const [hovered, setHovered] = useState(false);
 
   return (
-    <group position={[-5.96, 1.48, 0.0]} rotation={[0, Math.PI / 2, 0]}>
+    <group position={[-5.96, 1.84, 0.0]} rotation={[0, Math.PI / 2, 0]}>
       {/* Priority Raycast Hitbox covering all 3 columns & console cleanly above Wall 1 */}
       <mesh
         position={[0, 0.36, 0.16]}
@@ -187,7 +187,7 @@ function MiniColumnOrders({
 function AlabasterGateFallback() {
   const colZ = [-0.46, -0.3, -0.15, 0.15, 0.3, 0.46];
   return (
-    <group position={[0, 0.88, 0]}>
+    <group position={[0, 0.84, 0]}>
       <mesh position={[0, 0.03, 0]} castShadow>
         <boxGeometry args={[0.52, 0.06, 1.12]} />
         <meshStandardMaterial color="#EAE3D4" roughness={0.5} />
@@ -229,9 +229,9 @@ export function ExhibitsWall1({
 
   return (
     <group>
-      {/* Wall 1 LEFT (z = +2.55): Station 1 - Piranesi Pantheon */}
+      {/* Wall 1 LEFT (z = +3.2): Station 1 - Piranesi Pantheon */}
       <FramedArtwork
-        position={[-6.0, 2.18, 2.55]}
+        position={[-6.0, 2.36, 3.2]}
         rotationY={Math.PI / 2}
         width={1.54}
         height={1.1}
@@ -251,17 +251,17 @@ export function ExhibitsWall1({
         onSelect={() => onSelectStation(piranesi.id)}
       />
 
-      {/* Companion Marble Bust on 64-segment Column near Piranesi: focuses camera WITHOUT opening right panel */}
+      {/* Companion Marble Bust on 64-segment Column centered below Piranesi (z = +3.2) */}
       <group
-        position={[-5.28, 0, 3.65]}
+        position={[-5.32, 0, 3.2]}
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          onFocusPoint([-3.05, 1.65, 3.25], [-5.28, 1.32, 3.65], 50);
+          onFocusPoint([-2.8, 1.65, 3.2], [-5.32, 1.16, 3.2], 50);
         }}
       >
-        <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.48, 0.1, 0.48]} />
+        <mesh position={[0, 0.045, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.48, 0.09, 0.48]} />
           <meshStandardMaterial
             color="#F1ECE2"
             map={marble.diff}
@@ -270,8 +270,8 @@ export function ExhibitsWall1({
             roughness={0.34}
           />
         </mesh>
-        <mesh position={[0, 0.53, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.17, 0.19, 0.86, 64]} />
+        <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.17, 0.19, 0.72, 64]} />
           <meshStandardMaterial
             color="#F1ECE2"
             map={marble.diff}
@@ -280,8 +280,8 @@ export function ExhibitsWall1({
             roughness={0.32}
           />
         </mesh>
-        <mesh position={[0, 1.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.44, 0.08, 0.44]} />
+        <mesh position={[0, 0.845, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.44, 0.07, 0.44]} />
           <meshStandardMaterial
             color="#F1ECE2"
             map={marble.diff}
@@ -292,11 +292,11 @@ export function ExhibitsWall1({
         </mesh>
         <NormalizedGltfModel
           url="/assets/models/marble_bust_01/marble_bust_01_1k.gltf"
-          position={[0, 1.04, 0]}
-          targetHeight={0.56}
-          targetMaxPlanarSpan={0.38}
+          position={[0, 0.88, 0]}
+          targetHeight={0.52}
+          targetMaxPlanarSpan={0.36}
           verticalAnchor="bottom"
-          rotationY={Math.PI * 0.68}
+          rotationY={Math.PI / 2}
         />
       </group>
 
@@ -308,12 +308,12 @@ export function ExhibitsWall1({
         onOpenColumnOrders={onOpenColumnOrders}
       />
 
-      {/* Wall 1 RIGHT (z = -2.55): Station 2 - Brandenburger Tor 1796 Aquatinta */}
+      {/* Wall 1 RIGHT (z = -3.2): Station 2 - Brandenburger Tor 1796 Aquatinta */}
       <FramedArtwork
-        position={[-6.0, 2.28, -2.55]}
+        position={[-6.0, 2.36, -3.2]}
         rotationY={Math.PI / 2}
-        width={1.62}
-        height={1.12}
+        width={1.54}
+        height={1.03}
         imageUrl={brandenburg.imageUrl}
         fallbackKey={brandenburg.fallbackKey}
         lightingMode={lightingMode}
@@ -321,16 +321,16 @@ export function ExhibitsWall1({
         onClick={() => onSelectStation(brandenburg.id)}
       />
 
-      {/* Brandenburger Tor 3D Model & Pedestal: focuses camera comfortably (~2.3 m away) WITHOUT opening ExhibitCardPanel */}
+      {/* Brandenburger Tor 3D Model & Pedestal centered on z = -3.2 */}
       <group
-        position={[-5.05, 0, -2.55]}
+        position={[-5.12, 0, -3.2]}
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          onFocusPoint([-2.75, 1.65, -2.55], [-5.05, 1.22, -2.55], 50);
+          onFocusPoint([-2.6, 1.65, -3.2], [-5.12, 1.16, -3.2], 50);
         }}
       >
-        {/* Stepped Carrara Marble Pedestal (y = 0..0.88) */}
+        {/* Stepped Carrara Marble Pedestal (y = 0..0.84) */}
         <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.92, 0.1, 1.44]} />
           <meshStandardMaterial
@@ -341,8 +341,8 @@ export function ExhibitsWall1({
             roughness={0.34}
           />
         </mesh>
-        <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.8, 0.72, 1.32]} />
+        <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.8, 0.68, 1.32]} />
           <meshStandardMaterial
             color="#EDE7DB"
             map={marble.diff}
@@ -351,7 +351,7 @@ export function ExhibitsWall1({
             roughness={0.32}
           />
         </mesh>
-        <mesh position={[0, 0.85, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.81, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.88, 0.06, 1.4]} />
           <meshStandardMaterial
             color="#F3EEE4"
@@ -365,8 +365,8 @@ export function ExhibitsWall1({
         {/* Sketchfab 3D Scan: Brandenburg Gate */}
         <NormalizedGltfModel
           url="/assets/models/sketchfab/brandenburger-tor.glb"
-          position={[0, 0.88, 0]}
-          targetHeight={0.65}
+          position={[0, 0.84, 0]}
+          targetHeight={0.62}
           targetMaxPlanarSpan={1.24}
           verticalAnchor="bottom"
           autoAlignWideAxisToZ

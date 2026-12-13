@@ -1,11 +1,13 @@
-import type { ExhibitStation, StationId } from '../../types/museum';
+import { useMemo } from 'react';
+import * as THREE from 'three';
+import type { ExhibitStation, LightingMode, StationId } from '../../types/museum';
 import { useMonolithicMarblePbr } from '../../utils/pbrTextures';
 import { useArtworkTexture } from '../../utils/proceduralTextures';
-import { NormalizedGltfModel } from './NormalizedGltfModel';
 import { StationHotspot } from './StationHotspot';
 
 interface CenterPiecesProps {
   station8: ExhibitStation;
+  lightingMode: LightingMode;
   activeStationId: StationId | null;
   showMarkers: boolean;
   hideLabels: boolean;
@@ -18,8 +20,11 @@ interface CenterPiecesProps {
   ) => void;
 }
 
+const noRaycast = () => null;
+
 export function CenterPieces({
   station8,
+  lightingMode,
   activeStationId,
   showMarkers,
   hideLabels,
@@ -32,17 +37,46 @@ export function CenterPieces({
     station8.imageUrl,
     station8.fallbackKey
   );
+  const isEvening = lightingMode === 'candlelight';
+
+  const { steleTarget, frontSpot, backSpot } = useMemo(() => {
+    const target = new THREE.Object3D();
+    target.position.set(0, 1.32, 0.55);
+    target.updateMatrixWorld();
+
+    const fSpot = new THREE.SpotLight('#FFF7E8', 2.2, 3.4, 0.58, 0.85, 1.6);
+    fSpot.position.set(0, 2.65, 1.75);
+    fSpot.target = target;
+    fSpot.castShadow = false;
+    fSpot.updateMatrixWorld();
+
+    const bSpot = new THREE.SpotLight('#FFF7E8', 2.6, 3.4, 0.58, 0.85, 1.6);
+    bSpot.position.set(0, 2.65, -0.65);
+    bSpot.target = target;
+    bSpot.castShadow = false;
+    bSpot.updateMatrixWorld();
+
+    return { steleTarget: target, frontSpot: fSpot, backSpot: bSpot };
+  }, []);
+
+  frontSpot.intensity = isEvening ? 1.8 : 2.2;
+  backSpot.intensity = isEvening ? 1.8 : 2.6;
 
   return (
     <group>
-      {/* Station 8: Carrara Marble & Glass Exhibition Stele */}
-      <group position={[-0.6, 0, 0.35]}>
+      {/* Bilateral Soft Gallery Lighting for Both Front and Back of the Center Stele */}
+      <primitive object={steleTarget} />
+      <primitive object={frontSpot} />
+      <primitive object={backSpot} />
+
+      {/* Station 8: Centered Carrara Marble & Glass Exhibition Stele at (x = 0, z = +0.55) */}
+      <group position={[0, 0, 0.55]}>
         {/* Lower Stepped Carrara Marble Base Plinth (y = 0..0.84): focuses view WITHOUT opening right panel */}
         <group
           onClick={(e) => {
             e.stopPropagation();
             if (e.delta > 5) return;
-            onFocusPoint([-0.55, 1.65, 2.65], [-0.6, 1.42, 0.35], 50);
+            onFocusPoint([0, 1.65, 2.95], [0, 1.22, 0.55], 54);
           }}
         >
           <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
@@ -79,7 +113,12 @@ export function CenterPieces({
             <boxGeometry args={[0.88, 0.03, 0.16]} />
             <meshStandardMaterial color="#C4A05A" metalness={0.82} roughness={0.26} />
           </mesh>
+          {/* Mirrored Front & Back Brass Title Plaques */}
           <mesh position={[0, 0.56, 0.205]}>
+            <boxGeometry args={[0.42, 0.12, 0.012]} />
+            <meshStandardMaterial color="#C4A05A" metalness={0.8} roughness={0.26} />
+          </mesh>
+          <mesh position={[0, 0.56, -0.205]}>
             <boxGeometry args={[0.42, 0.12, 0.012]} />
             <meshStandardMaterial color="#C4A05A" metalness={0.8} roughness={0.26} />
           </mesh>
@@ -149,65 +188,6 @@ export function CenterPieces({
         </group>
       </group>
 
-      {/* Companion Classical Marble Statue Pedestal: focuses view WITHOUT opening ExhibitCardPanel */}
-      <group
-        position={[0.68, 0, 0.35]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (e.delta > 5) return;
-          onFocusPoint([0.68, 1.65, 2.65], [0.68, 1.45, 0.35], 50);
-        }}
-      >
-        <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.8, 0.1, 0.8]} />
-          <meshStandardMaterial
-            color="#F2EDE4"
-            map={marble.diff}
-            normalMap={marble.nor}
-            roughnessMap={marble.rough}
-            roughness={0.34}
-          />
-        </mesh>
-        <mesh position={[0, 0.47, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.66, 0.74, 0.66]} />
-          <meshStandardMaterial
-            color="#EEE8DD"
-            map={marble.diff}
-            normalMap={marble.nor}
-            roughnessMap={marble.rough}
-            roughness={0.32}
-          />
-        </mesh>
-        <mesh position={[0, 0.87, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.74, 0.06, 0.74]} />
-          <meshStandardMaterial
-            color="#F4EFE6"
-            map={marble.diff}
-            normalMap={marble.nor}
-            roughnessMap={marble.rough}
-            roughness={0.28}
-          />
-        </mesh>
-
-        {/* Sketchfab Real 3D Scan: Canova's Terpsichore Lyran (CC0, Cleveland Museum of Art) */}
-        <NormalizedGltfModel
-          url="/assets/models/sketchfab/classical-statue.glb"
-          position={[0, 0.9, 0]}
-          targetHeight={1.32}
-          targetMaxPlanarSpan={0.62}
-          verticalAnchor="bottom"
-          rotationY={-0.2}
-          fallback={
-            <NormalizedGltfModel
-              url="/assets/models/marble_bust_01/marble_bust_01_1k.gltf"
-              position={[0, 0.9, 0]}
-              targetHeight={0.65}
-              verticalAnchor="bottom"
-            />
-          }
-        />
-      </group>
-
       <StationHotspot
         position={station8.hotspotPosition}
         number={station8.number}
@@ -218,15 +198,8 @@ export function CenterPieces({
         onSelect={() => onSelectStation(station8.id)}
       />
 
-      {/* Neoclassical Mahogany & Bordeaux Velvet Museum Bench (64-segment roundings, blocks floor click-through) */}
-      <group
-        position={[0, 0, 2.35]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (e.delta > 5) return;
-          onFocusPoint([0, 1.65, 3.35], [0, 1.15, 0.8], 52);
-        }}
-      >
+      {/* Neoclassical Mahogany & Bordeaux Velvet Museum Bench (fully pass-through: no collision & noRaycast) */}
+      <group position={[0, 0, 2.35]}>
         {[
           [-0.9, 0, -0.25],
           [0, 0, -0.25],
@@ -236,36 +209,36 @@ export function CenterPieces({
           [0.9, 0, 0.25],
         ].map(([lx, , lz], idx) => (
           <group key={idx} position={[lx, 0, lz]}>
-            <mesh position={[0, 0.025, 0]} castShadow>
+            <mesh position={[0, 0.025, 0]} castShadow raycast={noRaycast}>
               <cylinderGeometry args={[0.023, 0.019, 0.05, 64]} />
               <meshStandardMaterial color="#C69D4B" metalness={0.85} roughness={0.24} />
             </mesh>
-            <mesh position={[0, 0.195, 0]} castShadow receiveShadow>
+            <mesh position={[0, 0.195, 0]} castShadow receiveShadow raycast={noRaycast}>
               <cylinderGeometry args={[0.036, 0.023, 0.29, 64]} />
               <meshStandardMaterial color="#3B2216" roughness={0.42} />
             </mesh>
           </group>
         ))}
 
-        <mesh position={[0, 0.378, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.378, 0]} castShadow receiveShadow raycast={noRaycast}>
           <boxGeometry args={[2.08, 0.075, 0.68]} />
           <meshStandardMaterial color="#3B2216" roughness={0.44} />
         </mesh>
 
         {[-0.9, 0, 0.9].map((rx) => (
           <group key={rx}>
-            <mesh position={[rx, 0.378, 0.345]} rotation={[Math.PI / 2, 0, 0]}>
+            <mesh position={[rx, 0.378, 0.345]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
               <cylinderGeometry args={[0.028, 0.028, 0.014, 64]} />
               <meshStandardMaterial color="#C69D4B" metalness={0.84} roughness={0.26} />
             </mesh>
-            <mesh position={[rx, 0.378, -0.345]} rotation={[Math.PI / 2, 0, 0]}>
+            <mesh position={[rx, 0.378, -0.345]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
               <cylinderGeometry args={[0.028, 0.028, 0.014, 64]} />
               <meshStandardMaterial color="#C69D4B" metalness={0.84} roughness={0.26} />
             </mesh>
           </group>
         ))}
 
-        <mesh position={[0, 0.472, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.472, 0]} castShadow receiveShadow raycast={noRaycast}>
           <boxGeometry args={[2.04, 0.115, 0.65]} />
           <meshPhysicalMaterial
             color="#5E1F28"
@@ -278,7 +251,7 @@ export function CenterPieces({
 
         {[-0.94, 0.94].map((bx) => (
           <group key={bx} position={[bx, 0.57, 0]}>
-            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow raycast={noRaycast}>
               <cylinderGeometry args={[0.072, 0.072, 0.58, 64]} />
               <meshPhysicalMaterial
                 color="#5E1F28"
@@ -289,7 +262,7 @@ export function CenterPieces({
               />
             </mesh>
             {[-0.295, 0.295].map((bz) => (
-              <mesh key={bz} position={[0, 0, bz]} rotation={[Math.PI / 2, 0, 0]}>
+              <mesh key={bz} position={[0, 0, bz]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
                 <cylinderGeometry args={[0.02, 0.02, 0.015, 64]} />
                 <meshStandardMaterial color="#C69D4B" metalness={0.85} roughness={0.25} />
               </mesh>

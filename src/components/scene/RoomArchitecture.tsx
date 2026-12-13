@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Html, MeshReflectorMaterial } from '@react-three/drei';
+import { Html } from '@react-three/drei';
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { LightingMode } from '../../types/museum';
@@ -21,13 +21,19 @@ interface RoomArchitectureProps {
     point: [number, number, number],
     lookTarget?: [number, number, number] | null
   ) => void;
+  onSelectSouthPlaque: () => void;
 }
 
 const WALL_COLOR = '#495D69';
 const TRIM_COLOR = '#E6DFD2';
+const DOOR_RECESS_COLOR = '#DDD5C4';
 const FLUTE_RECESS_COLOR = '#CBC1B0';
 const CEILING_COLOR = '#EAE3D6';
 const GOLD_COLOR = '#C4A05A';
+
+const PARQUET_NORMAL_SCALE = new THREE.Vector2(0.45, 0.45);
+const TRIM_NORMAL_SCALE = new THREE.Vector2(0.2, 0.2);
+const DOOR_NORMAL_SCALE = new THREE.Vector2(0.24, 0.24);
 
 const noRaycast = () => null;
 
@@ -253,30 +259,30 @@ function SouthCasementWindow({
         <meshStandardMaterial color={TRIM_COLOR} roughnessMap={trimTex.roughMap} roughness={0.82} />
       </mesh>
 
-      {/* Deep-Set Double Casement Sash Frame & Muntins (Sprossen at z = +0.14 relative -> world z = 5.28) */}
+      {/* Exterior Casement Frame with Micro-Surface Texture */}
       <group position={[0, 0, 0.14]}>
         {/* Outer sash perimeter stiles & rails */}
         <mesh position={[-0.84, 2.52, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.055, 3.16, 0.065]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.8} />
+          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={trimTex.roughMap} normalMap={trimTex.norMap} normalScale={TRIM_NORMAL_SCALE} roughness={0.8} />
         </mesh>
         <mesh position={[0.84, 2.52, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.055, 3.16, 0.065]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.8} />
+          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={trimTex.roughMap} normalMap={trimTex.norMap} normalScale={TRIM_NORMAL_SCALE} roughness={0.8} />
         </mesh>
         <mesh position={[0, 4.06, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.72, 0.055, 0.065]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.8} />
+          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={trimTex.roughMap} normalMap={trimTex.norMap} normalScale={TRIM_NORMAL_SCALE} roughness={0.8} />
         </mesh>
         <mesh position={[0, 0.96, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.72, 0.065, 0.065]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.8} />
+          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={trimTex.roughMap} normalMap={trimTex.norMap} normalScale={TRIM_NORMAL_SCALE} roughness={0.8} />
         </mesh>
 
         {/* Central Meeting Stile (Mittelpfosten) + Brass Espagnolette Rod */}
         <mesh position={[0, 2.52, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.062, 3.14, 0.07]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.8} />
+          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={trimTex.roughMap} normalMap={trimTex.norMap} normalScale={TRIM_NORMAL_SCALE} roughness={0.8} />
         </mesh>
         <mesh position={[0, 2.52, -0.04]} raycast={noRaycast}>
           <cylinderGeometry args={[0.008, 0.008, 3.04, 32]} />
@@ -380,17 +386,21 @@ export function RoomArchitecture({
   highContrast,
   onFocusPoint,
   onWalkToFloorPoint,
+  onSelectSouthPlaque,
 }: RoomArchitectureProps) {
   const { gl } = useThree();
   const parquet = usePbrTextureSet('herringbone_parquet', 5, 4);
   const marble = useMonolithicMarblePbr();
   const wallPlaster = usePbrTextureSet('plastered_wall_02', 6, 3);
-  const trimPlaster = usePbrTextureSet('plastered_wall_02', 2, 2);
+  const trimPlaster = usePbrTextureSet('plastered_wall_02', 12, 12);
+  const doorPlaster = usePbrTextureSet('plastered_wall_02', 8, 14);
   const southPlaqueTex = useMemo(() => getProceduralCanvasTexture('south-plaque'), []);
   const daylightSkyTex = useMemo(() => getProceduralCanvasTexture('daylight-sky'), []);
   const eveningSkyTex = useMemo(() => getProceduralCanvasTexture('evening-sky'), []);
 
   const hoverMeshRef = useRef<THREE.Mesh>(null);
+  const hoverMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const lastHoverMoveTimeRef = useRef(0);
   const pulseMeshRef = useRef<THREE.Mesh>(null);
   const pulseMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const clickPulseRef = useRef<{ x: number; z: number; startTime: number } | null>(null);
@@ -412,6 +422,7 @@ export function RoomArchitecture({
   // Clear hover target ring immediately whenever pointer leaves the WebGL canvas or UI overlay intercepts
   useEffect(() => {
     const hideHoverRing = () => {
+      lastHoverMoveTimeRef.current = 0;
       if (hoverMeshRef.current) {
         hoverMeshRef.current.visible = false;
       }
@@ -431,11 +442,27 @@ export function RoomArchitecture({
 
   useEffect(() => {
     if (hideLabels && hoverMeshRef.current) {
+      lastHoverMoveTimeRef.current = 0;
       hoverMeshRef.current.visible = false;
     }
   }, [hideLabels]);
 
   useFrame(() => {
+    const now = performance.now();
+
+    // Transient hover ring: fades out cleanly within 260 ms after pointer stops
+    const hoverMesh = hoverMeshRef.current;
+    const hoverMat = hoverMatRef.current;
+    if (hoverMesh && hoverMat) {
+      const hoverAge = now - lastHoverMoveTimeRef.current;
+      if (lastHoverMoveTimeRef.current === 0 || hoverAge > 260) {
+        hoverMesh.visible = false;
+      } else {
+        hoverMesh.visible = true;
+        hoverMat.opacity = 0.45 * (1 - hoverAge / 260);
+      }
+    }
+
     const pulse = clickPulseRef.current;
     const mesh = pulseMeshRef.current;
     const mat = pulseMatRef.current;
@@ -446,8 +473,8 @@ export function RoomArchitecture({
       return;
     }
 
-    const elapsed = performance.now() - pulse.startTime;
-    const t = elapsed / 400;
+    const elapsed = now - pulse.startTime;
+    const t = elapsed / 360;
     if (t >= 1) {
       clickPulseRef.current = null;
       mesh.visible = false;
@@ -457,12 +484,16 @@ export function RoomArchitecture({
     const easeOut = 1 - Math.pow(1 - t, 2);
     mesh.visible = true;
     mesh.position.set(pulse.x, 0.012, pulse.z);
-    mesh.scale.setScalar(0.92 + easeOut * 0.36);
+    mesh.scale.setScalar(0.92 + easeOut * 0.34);
     mat.opacity = 0.65 * (1 - easeOut);
   });
 
   const handleFloorPointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0) return;
+    lastHoverMoveTimeRef.current = 0;
+    if (hoverMeshRef.current) {
+      hoverMeshRef.current.visible = false;
+    }
     pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
   };
 
@@ -473,6 +504,7 @@ export function RoomArchitecture({
     pointerDownPosRef.current = null;
     if (Math.hypot(dx, dy) < 6) {
       e.stopPropagation();
+      lastHoverMoveTimeRef.current = 0;
       if (hoverMeshRef.current) {
         hoverMeshRef.current.visible = false;
       }
@@ -481,14 +513,14 @@ export function RoomArchitecture({
       const [cx, cz] = clampToValidWalkPoint(rawX, rawZ);
 
       let lookTarget: [number, number, number] | null = null;
-      if (rawX < -3.6) {
-        lookTarget = [-5.95, 1.78, THREE.MathUtils.clamp(rawZ, -3.5, 3.5)];
-      } else if (rawX > 3.6) {
-        lookTarget = [5.95, 1.78, THREE.MathUtils.clamp(rawZ, -3.5, 3.5)];
-      } else if (rawZ < -2.9) {
-        lookTarget = [THREE.MathUtils.clamp(rawX, -4.5, 4.5), 1.92, -4.95];
-      } else if (rawZ > 3.8) {
-        lookTarget = [THREE.MathUtils.clamp(rawX, -4.5, 4.5), 1.92, 4.95];
+      if (rawX < -4.15) {
+        lookTarget = [-6.0, 1.85, cz];
+      } else if (rawX > 4.15) {
+        lookTarget = [6.0, 1.85, cz];
+      } else if (rawZ < -3.15) {
+        lookTarget = [cx, 1.95, -5.0];
+      } else if (rawZ > 3.5) {
+        lookTarget = [cx, 1.95, 5.0];
       }
 
       clickPulseRef.current = { x: cx, z: cz, startTime: performance.now() };
@@ -502,18 +534,18 @@ export function RoomArchitecture({
   ) => {
     e.stopPropagation();
     if (e.delta > 5) return;
-    const hx = THREE.MathUtils.clamp(e.point.x, -4.4, 4.4);
-    const hz = THREE.MathUtils.clamp(e.point.z, -3.6, 3.6);
+    const hx = THREE.MathUtils.clamp(e.point.x, -4.2, 4.2);
+    const hz = THREE.MathUtils.clamp(e.point.z, -3.2, 3.2);
     const hy = THREE.MathUtils.clamp(e.point.y, 1.55, 2.35);
 
     if (wall === 'west') {
-      onFocusPoint([-3.7, 1.65, hz], [-5.95, hy, hz], 52);
+      onFocusPoint([-3.4, 1.65, hz], [-6.0, hy, hz], 52);
     } else if (wall === 'east') {
-      onFocusPoint([3.7, 1.65, hz], [5.95, hy, hz], 52);
+      onFocusPoint([3.4, 1.65, hz], [6.0, hy, hz], 52);
     } else if (wall === 'north') {
-      onFocusPoint([hx, 1.65, -2.7], [hx, hy, -4.95], 52);
+      onFocusPoint([hx, 1.65, -2.5], [hx, hy, -5.0], 52);
     } else {
-      onFocusPoint([hx, 1.65, 3.35], [hx, hy, 4.95], 52);
+      onFocusPoint([hx, 1.65, 3.15], [hx, hy, 5.0], 52);
     }
   };
 
@@ -528,45 +560,43 @@ export function RoomArchitecture({
 
   return (
     <group>
-      {/* Satin-Matte Oiled Museum Herringbone Parquet Floor (y = 0) */}
+      {/* Pure Matte Oiled Museum Herringbone Parquet Floor (y = 0) */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0, 0]}
         receiveShadow
         onPointerMove={(e) => {
           if (hideLabels || e.buttons !== 0 || !isValidWalkPoint(e.point.x, e.point.z)) {
+            lastHoverMoveTimeRef.current = 0;
             if (hoverMeshRef.current) hoverMeshRef.current.visible = false;
             return;
           }
           if (hoverMeshRef.current) {
             hoverMeshRef.current.position.set(e.point.x, 0.011, e.point.z);
+            lastHoverMoveTimeRef.current = performance.now();
             hoverMeshRef.current.visible = true;
           }
         }}
         onPointerLeave={() => {
+          lastHoverMoveTimeRef.current = 0;
           if (hoverMeshRef.current) hoverMeshRef.current.visible = false;
         }}
         onPointerDown={handleFloorPointerDown}
         onPointerUp={handleFloorPointerUp}
       >
         <planeGeometry args={[12, 10]} />
-        <MeshReflectorMaterial
+        <meshStandardMaterial
           map={parquet.diff}
           normalMap={parquet.nor}
-          normalScale={new THREE.Vector2(0.5, 0.5)}
           roughnessMap={parquet.rough}
-          resolution={512}
-          blur={[512, 256]}
-          mixBlur={1.0}
-          mixStrength={0.08}
-          mirror={0.035}
-          roughness={0.91}
-          envMapIntensity={0.25}
-          metalness={0.02}
+          roughness={0.93}
+          metalness={0.0}
+          envMapIntensity={0.06}
+          normalScale={PARQUET_NORMAL_SCALE}
         />
       </mesh>
 
-      {/* Subtle Golden Floor Hover Ring (visible ONLY during active hover on walkable parquet) */}
+      {/* Transient Golden Floor Hover Ring (fades away immediately after pointer stops) */}
       <mesh
         ref={hoverMeshRef}
         visible={false}
@@ -574,10 +604,16 @@ export function RoomArchitecture({
         raycast={noRaycast}
       >
         <ringGeometry args={[0.13, 0.17, 64]} />
-        <meshBasicMaterial color="#D6B268" transparent opacity={0.48} depthWrite={false} />
+        <meshBasicMaterial
+          ref={hoverMatRef}
+          color="#D6B268"
+          transparent
+          opacity={0.45}
+          depthWrite={false}
+        />
       </mesh>
 
-      {/* Brief 400 ms Click Signal Fade-Out Ring */}
+      {/* Brief 360 ms Click Signal Fade-Out Ring */}
       <mesh
         ref={pulseMeshRef}
         visible={false}
@@ -594,7 +630,7 @@ export function RoomArchitecture({
         />
       </mesh>
 
-      {/* Main Walls with Sage Blue Plaster PBR — wall click moves camera comfortably WITHOUT opening ExhibitCardPanel */}
+      {/* Main Walls with Sage Blue Plaster PBR (wall click moves camera comfortably WITHOUT opening ExhibitCardPanel) */}
       {/* North Wall (Wall 2, z = -5.0) */}
       <mesh
         position={[0, 2.4, -5.11]}
@@ -859,108 +895,294 @@ export function RoomArchitecture({
         </group>
       ))}
 
-      {/* Pilasters */}
-      {[-5.5, -1.45, 1.45, 5.5].map((px) => (
+      {/* Symmetrical Pilasters Framing 3 Equal Bays on Walls 1, 2, 3 + South Wall */}
+      {[-5.1, -1.7, 1.7, 5.1].map((px) => (
         <Pilaster key={`n-${px}`} position={[px, 0, -5.0]} rotationY={0} trimTex={trimTex} />
       ))}
       {[-5.5, -1.45, 1.45, 5.5].map((px) => (
         <Pilaster key={`s-${px}`} position={[px, 0, 5.0]} rotationY={Math.PI} trimTex={trimTex} />
       ))}
-      {[-4.6, -0.85, 0.85, 4.6].map((pz) => (
+      {[-4.8, -1.6, 1.6, 4.8].map((pz) => (
         <Pilaster key={`w-${pz}`} position={[-6.0, 0, pz]} rotationY={Math.PI / 2} trimTex={trimTex} />
       ))}
-      {[-4.6, -1.45, 1.45, 4.6].map((pz) => (
+      {[-4.8, -1.6, 1.6, 4.8].map((pz) => (
         <Pilaster key={`e-${pz}`} position={[6.0, 0, pz]} rotationY={-Math.PI / 2} trimTex={trimTex} />
       ))}
 
-      {/* Wall Moldings (Boiserie) */}
-      <WallPanelMolding position={[-3.15, 2.35, -5.0]} width={2.75} height={2.45} trimTex={trimTex} />
-      <WallPanelMolding position={[0, 2.35, -5.0]} width={2.3} height={2.45} trimTex={trimTex} />
-      <WallPanelMolding position={[3.15, 2.35, -5.0]} width={2.75} height={2.45} trimTex={trimTex} />
+      {/* Symmetrical Wall Moldings (Boiserie) Centered Around Every Exhibit Bay */}
+      {/* North Wall (Wall 2): x = -3.4, 0.0, +3.4 */}
+      <WallPanelMolding position={[-3.4, 2.36, -5.0]} width={2.68} height={2.52} trimTex={trimTex} />
+      <WallPanelMolding position={[0.0, 2.36, -5.0]} width={2.45} height={2.52} trimTex={trimTex} />
+      <WallPanelMolding position={[3.4, 2.36, -5.0]} width={2.68} height={2.52} trimTex={trimTex} />
 
-      <WallPanelMolding position={[-6.0, 2.35, -2.65]} rotationY={Math.PI / 2} width={2.55} height={2.45} trimTex={trimTex} />
-      <WallPanelMolding position={[-6.0, 2.35, 2.65]} rotationY={Math.PI / 2} width={2.55} height={2.45} trimTex={trimTex} />
+      {/* West Wall (Wall 1): z = +3.2, 0.0, -3.2 */}
+      <WallPanelMolding position={[-6.0, 2.36, 3.2]} rotationY={Math.PI / 2} width={2.36} height={2.52} trimTex={trimTex} />
+      <WallPanelMolding position={[-6.0, 2.36, 0.0]} rotationY={Math.PI / 2} width={2.36} height={2.52} trimTex={trimTex} />
+      <WallPanelMolding position={[-6.0, 2.36, -3.2]} rotationY={Math.PI / 2} width={2.36} height={2.52} trimTex={trimTex} />
 
-      <WallPanelMolding position={[6.0, 2.35, -2.9]} rotationY={-Math.PI / 2} width={2.2} height={2.45} trimTex={trimTex} />
-      <WallPanelMolding position={[6.0, 2.35, 0.0]} rotationY={-Math.PI / 2} width={2.2} height={2.45} trimTex={trimTex} />
-      <WallPanelMolding position={[6.0, 2.35, 2.9]} rotationY={-Math.PI / 2} width={2.2} height={2.45} trimTex={trimTex} />
+      {/* East Wall (Wall 3): z = -3.2, 0.0, +3.2 */}
+      <WallPanelMolding position={[6.0, 2.36, -3.2]} rotationY={-Math.PI / 2} width={2.36} height={2.52} trimTex={trimTex} />
+      <WallPanelMolding position={[6.0, 2.36, 0.0]} rotationY={-Math.PI / 2} width={2.36} height={2.52} trimTex={trimTex} />
+      <WallPanelMolding position={[6.0, 2.36, 3.2]} rotationY={-Math.PI / 2} width={2.36} height={2.52} trimTex={trimTex} />
 
-      {/* South Wall Symmetrical Double Door & Fanlight (z = +5.0) */}
+      {/* South Wall Symmetrical Double Door with True Inward-Recessed Cassettes (z = +5.0) */}
       <group
         position={[0, 0, 5.0]}
         rotation={[0, Math.PI, 0]}
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          onFocusPoint([0, 1.65, 3.25], [0, 1.85, 4.95], 52);
+          onFocusPoint([0, 1.65, 2.8], [0, 1.72, 5.0], 52);
         }}
       >
-        <mesh position={[0, 1.38, 0.04]} castShadow receiveShadow>
-          <boxGeometry args={[2.16, 2.76, 0.08]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={trimTex.roughMap} roughness={0.82} />
+        {/* Open Architrave Frame (Left & Right Jambs, Transom Rail, Fanlight Surround, Crown Cornice) */}
+        <mesh position={[-1.02, 1.37, 0.05]} castShadow receiveShadow>
+          <boxGeometry args={[0.14, 2.74, 0.1]} />
+          <meshStandardMaterial
+            color={TRIM_COLOR}
+            roughnessMap={doorPlaster.rough}
+            normalMap={doorPlaster.nor}
+            normalScale={DOOR_NORMAL_SCALE}
+            roughness={0.8}
+          />
         </mesh>
-        {[-0.47, 0.47].map((dx) => (
-          <group key={dx} position={[dx, 1.28, 0.06]}>
-            <mesh castShadow receiveShadow>
-              <boxGeometry args={[0.9, 2.52, 0.05]} />
-              <meshStandardMaterial color="#D8D0C0" roughnessMap={trimTex.roughMap} roughness={0.82} />
+        <mesh position={[1.02, 1.37, 0.05]} castShadow receiveShadow>
+          <boxGeometry args={[0.14, 2.74, 0.1]} />
+          <meshStandardMaterial
+            color={TRIM_COLOR}
+            roughnessMap={doorPlaster.rough}
+            normalMap={doorPlaster.nor}
+            normalScale={DOOR_NORMAL_SCALE}
+            roughness={0.8}
+          />
+        </mesh>
+        <mesh position={[0, 2.66, 0.052]} castShadow receiveShadow>
+          <boxGeometry args={[2.18, 0.14, 0.104]} />
+          <meshStandardMaterial
+            color={TRIM_COLOR}
+            roughnessMap={doorPlaster.rough}
+            normalMap={doorPlaster.nor}
+            normalScale={DOOR_NORMAL_SCALE}
+            roughness={0.8}
+          />
+        </mesh>
+
+        {/* Two Double-Door Leaves with True 3.8 cm Inward-Recessed Cassettes & Profiled Inner Moldings */}
+        {[-0.465, 0.465].map((dx) => (
+          <group key={dx} position={[dx, 1.28, 0]}>
+            {/* Recessed Panel Backing Board (front face at z = 0.030) */}
+            <mesh position={[0, 0, 0.02]} receiveShadow>
+              <boxGeometry args={[0.91, 2.56, 0.02]} />
+              <meshStandardMaterial
+                color={DOOR_RECESS_COLOR}
+                roughnessMap={doorPlaster.rough}
+                normalMap={doorPlaster.nor}
+                normalScale={DOOR_NORMAL_SCALE}
+                roughness={0.82}
+              />
             </mesh>
-            <mesh position={[0, 0.5, 0.03]}>
-              <boxGeometry args={[0.62, 0.9, 0.015]} />
-              <meshStandardMaterial color={TRIM_COLOR} roughness={0.82} />
+
+            {/* Raised Outer Stiles & Cross Rails (front face at z = 0.068 -> 3.8 cm proud of backing) */}
+            <mesh position={[-0.38, 0, 0.049]} castShadow receiveShadow>
+              <boxGeometry args={[0.15, 2.56, 0.038]} />
+              <meshStandardMaterial
+                color={TRIM_COLOR}
+                roughnessMap={doorPlaster.rough}
+                normalMap={doorPlaster.nor}
+                normalScale={DOOR_NORMAL_SCALE}
+                roughness={0.78}
+              />
             </mesh>
-            <mesh position={[0, -0.58, 0.03]}>
-              <boxGeometry args={[0.62, 0.85, 0.015]} />
-              <meshStandardMaterial color={TRIM_COLOR} roughness={0.82} />
+            <mesh position={[0.38, 0, 0.049]} castShadow receiveShadow>
+              <boxGeometry args={[0.15, 2.56, 0.038]} />
+              <meshStandardMaterial
+                color={TRIM_COLOR}
+                roughnessMap={doorPlaster.rough}
+                normalMap={doorPlaster.nor}
+                normalScale={DOOR_NORMAL_SCALE}
+                roughness={0.78}
+              />
             </mesh>
-            <mesh position={[dx < 0 ? 0.34 : -0.34, -0.08, 0.055]}>
-              <sphereGeometry args={[0.04, 64, 32]} />
+            <mesh position={[0, 1.18, 0.049]} castShadow receiveShadow>
+              <boxGeometry args={[0.61, 0.2, 0.038]} />
+              <meshStandardMaterial
+                color={TRIM_COLOR}
+                roughnessMap={doorPlaster.rough}
+                normalMap={doorPlaster.nor}
+                normalScale={DOOR_NORMAL_SCALE}
+                roughness={0.78}
+              />
+            </mesh>
+            <mesh position={[0, -0.14, 0.049]} castShadow receiveShadow>
+              <boxGeometry args={[0.61, 0.22, 0.038]} />
+              <meshStandardMaterial
+                color={TRIM_COLOR}
+                roughnessMap={doorPlaster.rough}
+                normalMap={doorPlaster.nor}
+                normalScale={DOOR_NORMAL_SCALE}
+                roughness={0.78}
+              />
+            </mesh>
+            <mesh position={[0, -1.14, 0.049]} castShadow receiveShadow>
+              <boxGeometry args={[0.61, 0.28, 0.038]} />
+              <meshStandardMaterial
+                color={TRIM_COLOR}
+                roughnessMap={doorPlaster.rough}
+                normalMap={doorPlaster.nor}
+                normalScale={DOOR_NORMAL_SCALE}
+                roughness={0.78}
+              />
+            </mesh>
+
+            {/* Upper & Lower Inward-Recessed Cassettes with 2-Step Profiled Inner Moldings */}
+            {[
+              { cy: 0.525, w: 0.61, h: 1.11 },
+              { cy: -0.625, w: 0.61, h: 0.75 },
+            ].map((panel) => {
+              const step1T = 0.026;
+              const step2T = 0.016;
+              const innerW1 = panel.w - step1T;
+              const innerH1 = panel.h - step1T;
+              const innerW2 = panel.w - step1T * 2 - step2T;
+              const innerH2 = panel.h - step1T * 2 - step2T;
+              return (
+                <group key={panel.cy} position={[0, panel.cy, 0]}>
+                  {/* Outer Recessed Molding Step (front at z = 0.058, recessed 1.0 cm inside stiles) */}
+                  <mesh position={[0, innerH1 / 2, 0.044]} castShadow receiveShadow>
+                    <boxGeometry args={[panel.w, step1T, 0.028]} />
+                    <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+                  </mesh>
+                  <mesh position={[0, -innerH1 / 2, 0.044]} castShadow receiveShadow>
+                    <boxGeometry args={[panel.w, step1T, 0.028]} />
+                    <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+                  </mesh>
+                  <mesh position={[-innerW1 / 2, 0, 0.044]} castShadow receiveShadow>
+                    <boxGeometry args={[step1T, panel.h - step1T * 2, 0.028]} />
+                    <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+                  </mesh>
+                  <mesh position={[innerW1 / 2, 0, 0.044]} castShadow receiveShadow>
+                    <boxGeometry args={[step1T, panel.h - step1T * 2, 0.028]} />
+                    <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+                  </mesh>
+
+                  {/* Inner Recessed Molding Fillet (front at z = 0.046, recessed 2.2 cm inside stiles) */}
+                  <mesh position={[0, innerH2 / 2, 0.038]} castShadow receiveShadow>
+                    <boxGeometry args={[panel.w - step1T * 2, step2T, 0.016]} />
+                    <meshStandardMaterial color={DOOR_RECESS_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.82} />
+                  </mesh>
+                  <mesh position={[0, -innerH2 / 2, 0.038]} castShadow receiveShadow>
+                    <boxGeometry args={[panel.w - step1T * 2, step2T, 0.016]} />
+                    <meshStandardMaterial color={DOOR_RECESS_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.82} />
+                  </mesh>
+                  <mesh position={[-innerW2 / 2, 0, 0.038]} castShadow receiveShadow>
+                    <boxGeometry args={[step2T, panel.h - step1T * 2 - step2T * 2, 0.016]} />
+                    <meshStandardMaterial color={DOOR_RECESS_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.82} />
+                  </mesh>
+                  <mesh position={[innerW2 / 2, 0, 0.038]} castShadow receiveShadow>
+                    <boxGeometry args={[step2T, panel.h - step1T * 2 - step2T * 2, 0.016]} />
+                    <meshStandardMaterial color={DOOR_RECESS_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.82} />
+                  </mesh>
+
+                  {/* Deep Recessed Cassette Center Mirror (front at z = 0.038, 3.0 cm behind stiles) */}
+                  <mesh position={[0, 0, 0.033]} receiveShadow>
+                    <boxGeometry args={[panel.w - 0.14, panel.h - 0.14, 0.01]} />
+                    <meshStandardMaterial
+                      color="#E3DCCB"
+                      roughnessMap={doorPlaster.rough}
+                      normalMap={doorPlaster.nor}
+                      normalScale={DOOR_NORMAL_SCALE}
+                      roughness={0.82}
+                    />
+                  </mesh>
+                </group>
+              );
+            })}
+
+            {/* Brass Escutcheon Rosette & Turned Door Knob */}
+            <mesh position={[dx < 0 ? 0.36 : -0.36, -0.14, 0.072]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.032, 0.036, 0.008, 64]} />
               <meshStandardMaterial color={GOLD_COLOR} metalness={0.82} roughness={0.24} />
+            </mesh>
+            <mesh position={[dx < 0 ? 0.36 : -0.36, -0.14, 0.098]}>
+              <sphereGeometry args={[0.036, 64, 32]} />
+              <meshStandardMaterial color={GOLD_COLOR} metalness={0.84} roughness={0.22} />
             </mesh>
           </group>
         ))}
-        <mesh position={[0, 3.05, 0.04]}>
-          <boxGeometry args={[2.16, 0.56, 0.08]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.82} />
+
+        {/* Central Meeting Astragal Strip */}
+        <mesh position={[0, 1.28, 0.072]} castShadow>
+          <boxGeometry args={[0.034, 2.56, 0.014]} />
+          <meshStandardMaterial
+            color={TRIM_COLOR}
+            roughnessMap={doorPlaster.rough}
+            normalMap={doorPlaster.nor}
+            normalScale={DOOR_NORMAL_SCALE}
+            roughness={0.78}
+          />
         </mesh>
-        <mesh position={[0, 3.05, 0.06]}>
-          <boxGeometry args={[1.82, 0.4, 0.05]} />
+
+        {/* Upper Fanlight Frame, Recessed Glass & Muntins */}
+        <mesh position={[-1.02, 3.05, 0.048]} castShadow receiveShadow>
+          <boxGeometry args={[0.14, 0.64, 0.096]} />
+          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+        </mesh>
+        <mesh position={[1.02, 3.05, 0.048]} castShadow receiveShadow>
+          <boxGeometry args={[0.14, 0.64, 0.096]} />
+          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 3.05, 0.022]}>
+          <boxGeometry args={[1.9, 0.56, 0.014]} />
           <meshStandardMaterial color="#9BB1C0" roughness={0.24} metalness={0.12} />
         </mesh>
-        <mesh position={[0, 3.44, 0.08]} castShadow>
-          <boxGeometry args={[2.35, 0.14, 0.16]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.82} />
+        {[-0.46, 0, 0.46].map((mx) => (
+          <mesh key={mx} position={[mx, 3.05, 0.045]} castShadow>
+            <boxGeometry args={[0.032, 0.56, 0.036]} />
+            <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+          </mesh>
+        ))}
+        <mesh position={[0, 3.44, 0.09]} castShadow>
+          <boxGeometry args={[2.38, 0.14, 0.18]} />
+          <meshStandardMaterial
+            color={TRIM_COLOR}
+            roughnessMap={doorPlaster.rough}
+            normalMap={doorPlaster.nor}
+            normalScale={DOOR_NORMAL_SCALE}
+            roughness={0.8}
+          />
         </mesh>
       </group>
 
-      {/* Discreet Brass & Alabaster Plaque on South Wall: focuses plaque without popping ExhibitCardPanel */}
+      {/* Discreet High-Resolution Brass & Alabaster Plaque on South Wall (2:1 aspect matching 2048x1024) */}
       <group
         position={[2.04, 1.58, 4.97]}
         rotation={[0, Math.PI, 0]}
         onClick={(e) => {
           e.stopPropagation();
           if (e.delta > 5) return;
-          onFocusPoint([2.04, 1.65, 3.25], [2.04, 1.58, 4.97], 48);
+          onSelectSouthPlaque();
         }}
         onPointerEnter={(e) => {
           e.stopPropagation();
           setPlaqueHovered(true);
+          document.body.style.cursor = 'pointer';
         }}
         onPointerLeave={() => {
           setPlaqueHovered(false);
+          document.body.style.cursor = 'auto';
         }}
       >
         <mesh castShadow>
-          <boxGeometry args={[0.56, 0.24, 0.022]} />
+          <boxGeometry args={[0.56, 0.3, 0.022]} />
           <meshStandardMaterial color={GOLD_COLOR} metalness={0.8} roughness={0.28} />
         </mesh>
         <mesh position={[0, 0, 0.013]}>
-          <planeGeometry args={[0.51, 0.2]} />
-          <meshStandardMaterial map={southPlaqueTex} roughness={0.48} />
+          <planeGeometry args={[0.52, 0.26]} />
+          <meshStandardMaterial map={southPlaqueTex} roughness={0.44} />
         </mesh>
         {plaqueHovered && showMarkers && !hideLabels && (
           <Html
-            position={[0, -0.2, 0.03]}
+            position={[0, -0.22, 0.03]}
             center
             zIndexRange={[15, 0]}
             wrapperClass="r3f-tooltip-wrapper"
@@ -974,7 +1196,7 @@ export function RoomArchitecture({
                   : 'border-[#B8965A]/70 bg-[#181B20]/92 text-[#F7F4EE]'
               }`}
             >
-              Didaktische Rekonstruktion (Hinweis)
+              Didaktische Rekonstruktion (Leseposition)
             </div>
           </Html>
         )}

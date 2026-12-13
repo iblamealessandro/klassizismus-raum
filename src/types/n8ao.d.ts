@@ -23,6 +23,9 @@ declare module 'n8ao' {
       height?: number
     );
     setSize(width: number, height: number): void;
+    setQualityMode(
+      mode: 'Performance' | 'Low' | 'Medium' | 'High' | 'Ultra'
+    ): void;
     dispose(): void;
   }
 }

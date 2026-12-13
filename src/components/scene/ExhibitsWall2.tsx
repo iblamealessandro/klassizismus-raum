@@ -29,12 +29,12 @@ export function ExhibitsWall2({
 
   return (
     <group>
-      {/* Left: Station 3 - Jacques-Louis David: Der Tod des Sokrates */}
+      {/* Left (x = -3.4): Station 3 - Jacques-Louis David: Der Tod des Sokrates */}
       <FramedArtwork
-        position={[-3.15, 2.15, -5.0]}
+        position={[-3.4, 2.36, -5.0]}
         rotationY={0}
-        width={2.16}
-        height={1.44}
+        width={1.98}
+        height={1.32}
         imageUrl={david.imageUrl}
         fallbackKey={david.fallbackKey}
         lightingMode={lightingMode}
@@ -51,11 +51,11 @@ export function ExhibitsWall2({
         onSelect={() => onSelectStation(david.id)}
       />
 
-      {/* Center: Clickable Central Wall Text Board */}
+      {/* Center (x = 0.0): Clickable Central Wall Text Board */}
       <FramedArtwork
-        position={[0, 2.15, -5.0]}
+        position={[0, 2.36, -5.0]}
         rotationY={0}
-        width={1.84}
+        width={1.92}
         height={1.44}
         imageUrl={null}
         fallbackKey="wall-text-board"
@@ -66,19 +66,19 @@ export function ExhibitsWall2({
         tooltipLabel="Wandtext öffnen"
       />
       <InteractiveHintBadge
-        position={[0, 1.24, -4.86]}
+        position={[0, 1.36, -4.86]}
         label="Wandtext öffnen"
         visible={showMarkers && !hideLabels}
         highContrast={highContrast}
         onClick={onOpenWallText}
       />
 
-      {/* Right: Station 4 - Angelika Kauffmann: Die Trauer des Telemach */}
+      {/* Right (x = +3.4): Station 4 - Angelika Kauffmann: Die Trauer des Telemach */}
       <FramedArtwork
-        position={[3.15, 2.15, -5.0]}
+        position={[3.4, 2.36, -5.0]}
         rotationY={0}
-        width={1.96}
-        height={1.44}
+        width={1.98}
+        height={1.456}
         imageUrl={kauffmann.imageUrl}
         fallbackKey={kauffmann.fallbackKey}
         lightingMode={lightingMode}
