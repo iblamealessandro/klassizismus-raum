@@ -53,4 +53,4 @@
 - [x] Lokalen Preview-Server starten und im Browser prüfen (max. 3 Screenshots: Raumübersicht, Objektkarte, Handlungsplan & SVG-Grundriss; 0 Konsolen- und 0 WebGL-Fehler)
 - [x] Visuelle Kontrolle aller Screenshots (keine schwebenden/clippenden Objekte, gute Ausleuchtung)
 - [x] Git-Commit auf Branch `main` in `D:\studio\klassizismus-raum`
-- [ ] Cloudflare Pages Deployment (`npx.cmd -y wrangler pages deploy dist --project-name klassizismus-raum`) und Live-URL verifizieren
+- [x] Cloudflare Pages Deployment (`npx.cmd -y wrangler pages deploy dist --project-name klassizismus-raum`) und Live-URL verifizieren
