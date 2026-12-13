@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { clampWalkVector, computeDetourWaypoint } from '../../utils/walkBounds';
+import {
+  clampWalkVector,
+  computeSlideVelocity,
+  slideWalkStep,
+} from '../../utils/walkBounds';
 
 interface CameraRigProps {
   desiredPosition: [number, number, number];
@@ -9,6 +13,7 @@ interface CameraRigProps {
   desiredFov: number;
   transitionKey: number;
   walkTarget: [number, number, number] | null;
+  walkLookTarget?: [number, number, number] | null;
   walkKey: number;
   isIntroActive: boolean;
   isModalOpen: boolean;
@@ -52,6 +57,7 @@ export function CameraRig({
   desiredFov,
   transitionKey,
   walkTarget,
+  walkLookTarget = null,
   walkKey,
   isIntroActive,
   isModalOpen,
@@ -64,7 +70,8 @@ export function CameraRig({
   const goalPosRef = useRef(
     new THREE.Vector3(desiredPosition[0], EYE_Y, desiredPosition[2])
   );
-  const detourWaypointRef = useRef<THREE.Vector3 | null>(null);
+  const walkLookVecRef = useRef<THREE.Vector3 | null>(null);
+  const stallFramesRef = useRef(0);
 
   const currentYawRef = useRef(0);
   const targetYawRef = useRef(0);
@@ -116,7 +123,7 @@ export function CameraRig({
     persp.updateProjectionMatrix();
   }, [camera, desiredFov, desiredPosition, desiredTarget]);
 
-  // Preset camera glide (station / zone / floor plan): never snap preset positions to AABB edges
+  // Preset camera glide (station / zone / floor plan / wall focus)
   useEffect(() => {
     if (transitionKey === 0) return;
     const nextPos = new THREE.Vector3(
@@ -128,7 +135,8 @@ export function CameraRig({
     const { yaw, pitch } = computeYawPitch(nextPos, nextLook);
 
     goalPosRef.current.copy(nextPos);
-    detourWaypointRef.current = null;
+    walkLookVecRef.current = null;
+    stallFramesRef.current = 0;
     glideStartTimeRef.current = performance.now();
     glideStartPosRef.current.copy(currentPosRef.current);
     glideStartYawRef.current = currentYawRef.current;
@@ -141,20 +149,19 @@ export function CameraRig({
     isWalkingFloorRef.current = false;
   }, [desiredFov, desiredPosition, desiredTarget, transitionKey]);
 
-  // Floor click walk glide (keeps user's look orientation intact & detours around obstacles)
+  // Floor click walk glide with smooth AABB sliding (optional wall look target)
   useEffect(() => {
     if (walkKey === 0 || !walkTarget) return;
     const nextPos = new THREE.Vector3(walkTarget[0], EYE_Y, walkTarget[2]);
     clampWalkVector(nextPos, EYE_Y);
     goalPosRef.current.copy(nextPos);
-    detourWaypointRef.current = computeDetourWaypoint(
-      currentPosRef.current,
-      nextPos,
-      EYE_Y
-    );
+    walkLookVecRef.current = walkLookTarget
+      ? new THREE.Vector3(...walkLookTarget)
+      : null;
+    stallFramesRef.current = 0;
     isWalkingFloorRef.current = true;
     isGlidingPoseRef.current = false;
-  }, [walkKey, walkTarget]);
+  }, [walkKey, walkLookTarget, walkTarget]);
 
   // Pointer look drag (zero inertia/after-drift) + Wheel FOV zoom on canvas element
   useEffect(() => {
@@ -179,6 +186,7 @@ export function CameraRig({
       if (dragDistanceRef.current > 2) {
         isGlidingPoseRef.current = false;
         isWalkingFloorRef.current = false;
+        walkLookVecRef.current = null;
       }
 
       const nextYaw = currentYawRef.current + dx * DRAG_SENSITIVITY;
@@ -227,7 +235,7 @@ export function CameraRig({
     };
   }, [camera, gl.domElement, isIntroActive, isModalOpen]);
 
-  // WASD + Arrow keys smooth walking
+  // WASD + Arrow keys smooth walking with AABB sliding
   useEffect(() => {
     const walkCodes = new Set([
       'KeyW',
@@ -249,7 +257,7 @@ export function CameraRig({
         pressedKeysRef.current.add(e.code);
         isGlidingPoseRef.current = false;
         isWalkingFloorRef.current = false;
-        detourWaypointRef.current = null;
+        walkLookVecRef.current = null;
       }
     };
 
@@ -282,7 +290,7 @@ export function CameraRig({
     if (isIntroActive) {
       const t = clock.getElapsedTime();
       const swayX = Math.sin(t * 0.2) * 0.9;
-      camera.position.set(swayX, EYE_Y, 3.0);
+      camera.position.set(swayX, EYE_Y, 3.32);
       const look = new THREE.Vector3(swayX * 0.35, 1.85, -4.5);
       const { yaw, pitch } = computeYawPitch(camera.position, look);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
@@ -340,44 +348,91 @@ export function CameraRig({
         persp.updateProjectionMatrix();
       }
 
-      // Zero damping on manual mouse look: yaw & pitch lock instantaneously
-      currentYawRef.current = targetYawRef.current;
-      currentPitchRef.current = targetPitchRef.current;
-
       if (isWalkingFloorRef.current) {
-        const walkAlpha = 1 - Math.exp(-4.8 * delta);
-        const stepGoal = detourWaypointRef.current ?? goalPosRef.current;
-        currentPosRef.current.lerp(stepGoal, walkAlpha);
-        clampWalkVector(currentPosRef.current, EYE_Y);
+        const prevX = currentPosRef.current.x;
+        const prevZ = currentPosRef.current.z;
+        const dist = Math.hypot(
+          goalPosRef.current.x - prevX,
+          goalPosRef.current.z - prevZ
+        );
 
-        if (detourWaypointRef.current) {
-          if (
-            currentPosRef.current.distanceTo(detourWaypointRef.current) < 0.14
-          ) {
-            detourWaypointRef.current = null;
-          }
-        } else if (
-          currentPosRef.current.distanceTo(goalPosRef.current) < 0.025
-        ) {
+        if (dist < 0.025) {
           currentPosRef.current.copy(goalPosRef.current);
           isWalkingFloorRef.current = false;
+          walkLookVecRef.current = null;
+        } else {
+          const stepDist = Math.min(dist, Math.max(1.9, dist * 4.0) * delta);
+          const [nx, nz] = computeSlideVelocity(
+            prevX,
+            prevZ,
+            goalPosRef.current.x,
+            goalPosRef.current.z,
+            stepDist
+          );
+          currentPosRef.current.set(nx, EYE_Y, nz);
+
+          const moved = Math.hypot(nx - prevX, nz - prevZ);
+          if (moved < 0.0004) {
+            stallFramesRef.current += 1;
+            if (stallFramesRef.current >= 12) {
+              isWalkingFloorRef.current = false;
+              walkLookVecRef.current = null;
+            }
+          } else {
+            stallFramesRef.current = 0;
+          }
         }
-      } else if (pressedKeysRef.current.size > 0) {
-        const keys = pressedKeysRef.current;
-        const yaw = currentYawRef.current;
-        const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-        const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-        const move = new THREE.Vector3();
 
-        if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(forward);
-        if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(forward);
-        if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
-        if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
+        if (walkLookVecRef.current) {
+          const { yaw, pitch } = computeYawPitch(
+            currentPosRef.current,
+            walkLookVecRef.current
+          );
+          const lookAlpha = 1 - Math.exp(-5.5 * delta);
+          const nextYaw = shortestAngleTarget(currentYawRef.current, yaw);
+          currentYawRef.current = THREE.MathUtils.lerp(
+            currentYawRef.current,
+            nextYaw,
+            lookAlpha
+          );
+          currentPitchRef.current = THREE.MathUtils.lerp(
+            currentPitchRef.current,
+            pitch,
+            lookAlpha
+          );
+          targetYawRef.current = currentYawRef.current;
+          targetPitchRef.current = currentPitchRef.current;
+        } else {
+          currentYawRef.current = targetYawRef.current;
+          currentPitchRef.current = targetPitchRef.current;
+        }
+      } else {
+        // Zero damping on manual mouse look: yaw & pitch lock instantaneously
+        currentYawRef.current = targetYawRef.current;
+        currentPitchRef.current = targetPitchRef.current;
 
-        if (move.lengthSq() > 0) {
-          move.normalize().multiplyScalar(delta * 2.6);
-          currentPosRef.current.add(move);
-          clampWalkVector(currentPosRef.current, EYE_Y);
+        if (pressedKeysRef.current.size > 0) {
+          const keys = pressedKeysRef.current;
+          const yaw = currentYawRef.current;
+          const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+          const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+          const move = new THREE.Vector3();
+
+          if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(forward);
+          if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(forward);
+          if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
+          if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
+
+          if (move.lengthSq() > 0) {
+            move.normalize().multiplyScalar(delta * 2.6);
+            const [nx, nz] = slideWalkStep(
+              currentPosRef.current.x,
+              currentPosRef.current.z,
+              move.x,
+              move.z
+            );
+            currentPosRef.current.set(nx, EYE_Y, nz);
+          }
         }
       }
     }

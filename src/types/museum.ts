@@ -24,7 +24,10 @@ export type ArtworkFallbackKey =
   | 'wall-text-board'
   | 'south-plaque'
   | 'qr-board'
-  | 'red-porphyry';
+  | 'red-porphyry'
+  | 'daylight-sky'
+  | 'evening-sky'
+  | 'jacob-silk-damask';
 
 export type MaterialSampleId =
   | 'sample-marble'

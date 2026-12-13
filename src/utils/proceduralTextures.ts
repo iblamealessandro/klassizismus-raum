@@ -177,7 +177,7 @@ function drawSouthPlaque(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2
   ctx.font = '400 23px Inter, sans-serif';
   wrapText(
     ctx,
-    'Raumhülle und Kassettendecke nach klassizistischen Vorbildern um 1790. Anklicken für Station 9.',
+    'Raumhülle und Kassettendecke wurden nach klassizistischen Vorbildern um 1790 rekonstruiert.',
     w / 2,
     242,
     w - 140,
@@ -291,6 +291,187 @@ function drawRedPorphyry(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2
   }
 }
 
+function drawDaylightSky(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#8AB4D8');
+  grad.addColorStop(0.32, '#C2DCF0');
+  grad.addColorStop(0.68, '#EEF3F6');
+  grad.addColorStop(0.88, '#FAF5E8');
+  grad.addColorStop(1, '#FFF7E4');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Soft sunlit atmospheric glow toward the south horizon
+  const sunGlow = ctx.createRadialGradient(w * 0.32, h * 0.64, 20, w * 0.32, h * 0.64, w * 0.85);
+  sunGlow.addColorStop(0, 'rgba(255, 249, 232, 0.65)');
+  sunGlow.addColorStop(0.55, 'rgba(255, 246, 224, 0.22)');
+  sunGlow.addColorStop(1, 'rgba(255, 246, 224, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function drawEveningSky(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#0D1526');
+  grad.addColorStop(0.55, '#152238');
+  grad.addColorStop(1, '#1C2B46');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function drawFloralCluster(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale: number,
+  flipX = 1
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale * flipX, scale);
+
+  // Sage-olive classical leaves
+  const leaves: Array<[number, number, number, number, number]> = [
+    [-26, 8, 22, 8, -0.5],
+    [-10, -24, 20, 7, -1.1],
+    [24, 14, 22, 8, 0.45],
+    [16, -20, 18, 7, 1.0],
+    [0, 26, 20, 7, 1.45],
+  ];
+  for (const [lx, ly, rx, ry, rot] of leaves) {
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(rot);
+    ctx.fillStyle = '#7E8956';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#9BA570';
+    ctx.beginPath();
+    ctx.ellipse(3, -1, rx * 0.55, ry * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Coral-rose & cream blossoms
+  const blossoms: Array<[number, number, number, string, string]> = [
+    [-12, -4, 16, '#D6766B', '#E89E92'],
+    [14, -8, 13, '#DF8B7D', '#F3C5BA'],
+    [4, 14, 11, '#E5BE6C', '#F7E7BD'],
+  ];
+  for (const [bx, by, br, outer, inner] of blossoms) {
+    for (let p = 0; p < 5; p += 1) {
+      const ang = (p * Math.PI * 2) / 5;
+      ctx.fillStyle = outer;
+      ctx.beginPath();
+      ctx.arc(bx + Math.cos(ang) * (br * 0.42), by + Math.sin(ang) * (br * 0.42), br * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = inner;
+    ctx.beginPath();
+    ctx.arc(bx, by, br * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#C99B3B';
+    ctx.beginPath();
+    ctx.arc(bx, by, br * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawJacobSilkDamask(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+  const w = canvas.width;
+  const h = canvas.height;
+
+  // Base golden-ochre satin silk ground (like Met Inv. 07.225.107)
+  const sideGrad = ctx.createLinearGradient(0, 0, w, 0);
+  sideGrad.addColorStop(0, '#CFA632');
+  sideGrad.addColorStop(0.18, '#DFBA4A');
+  sideGrad.addColorStop(0.5, '#E2BE52');
+  sideGrad.addColorStop(0.82, '#DFBA4A');
+  sideGrad.addColorStop(1, '#CFA632');
+  ctx.fillStyle = sideGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Broad luminous cream-ivory center medallion field
+  const creamLeft = w * 0.23;
+  const creamWidth = w * 0.54;
+  const centerGrad = ctx.createRadialGradient(w * 0.5, h * 0.48, 40, w * 0.5, h * 0.48, w * 0.44);
+  centerGrad.addColorStop(0, '#F7F1E2');
+  centerGrad.addColorStop(0.75, '#EFE5CB');
+  centerGrad.addColorStop(1, '#E3D3A6');
+  ctx.fillStyle = centerGrad;
+  ctx.fillRect(creamLeft, 0, creamWidth, h);
+
+  // Twin vertical cream-ivory pearl-and-guilloche damask stripes
+  const stripeXs = [w * 0.21, w * 0.79];
+  for (const sx of stripeXs) {
+    ctx.fillStyle = '#F4EEDC';
+    ctx.fillRect(sx - 22, 0, 44, h);
+    ctx.strokeStyle = '#C4A25E';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(sx - 22, -4, 44, h + 8);
+
+    for (let y = 18; y < h; y += 36) {
+      ctx.strokeStyle = '#C4A25E';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(sx, y, 10, 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#FAF5E8';
+      ctx.beginPath();
+      ctx.arc(sx, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Subtle silk satin weave sheen lines
+  ctx.fillStyle = 'rgba(255, 250, 232, 0.08)';
+  for (let y = 0; y < h; y += 6) {
+    ctx.fillRect(0, y, w, 2);
+  }
+  ctx.fillStyle = 'rgba(138, 102, 24, 0.06)';
+  for (let x = 0; x < w; x += 8) {
+    ctx.fillRect(x, 0, 2, h);
+  }
+
+  // Symmetrical neoclassical floral garlands around center medallion
+  ctx.strokeStyle = '#89945E';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(w * 0.5, h * 0.48, w * 0.21, h * 0.27, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  drawFloralCluster(ctx, w * 0.34, h * 0.3, 1.35, 1);
+  drawFloralCluster(ctx, w * 0.66, h * 0.3, 1.35, -1);
+  drawFloralCluster(ctx, w * 0.31, h * 0.52, 1.25, 1);
+  drawFloralCluster(ctx, w * 0.69, h * 0.52, 1.25, -1);
+  drawFloralCluster(ctx, w * 0.38, h * 0.72, 1.2, 1);
+  drawFloralCluster(ctx, w * 0.62, h * 0.72, 1.2, -1);
+  drawFloralCluster(ctx, w * 0.5, h * 0.2, 1.1, 1);
+  drawFloralCluster(ctx, w * 0.5, h * 0.78, 1.15, -1);
+
+  // Outer golden-yellow band floral sprays
+  drawFloralCluster(ctx, w * 0.1, h * 0.28, 0.95, 1);
+  drawFloralCluster(ctx, w * 0.9, h * 0.28, 0.95, -1);
+  drawFloralCluster(ctx, w * 0.1, h * 0.72, 0.95, 1);
+  drawFloralCluster(ctx, w * 0.9, h * 0.72, 0.95, -1);
+
+  // Central classical medallion motif (delicate sepia-gold vignette)
+  ctx.strokeStyle = 'rgba(176, 138, 72, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(w * 0.5, h * 0.48, 76, 94, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  drawFloralCluster(ctx, w * 0.5, h * 0.48, 0.95, 1);
+}
+
 function drawGenericArtworkFallback(
   canvas: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D,
@@ -324,6 +505,12 @@ export function getProceduralCanvasTexture(key: ArtworkFallbackKey): THREE.Canva
   if (key === 'red-porphyry') {
     width = 512;
     height = 512;
+  } else if (key === 'daylight-sky' || key === 'evening-sky') {
+    width = 512;
+    height = 1024;
+  } else if (key === 'jacob-silk-damask') {
+    width = 1024;
+    height = 1024;
   } else if (key === 'south-plaque') {
     width = 1024;
     height = 384;
@@ -352,6 +539,15 @@ export function getProceduralCanvasTexture(key: ArtworkFallbackKey): THREE.Canva
       break;
     case 'red-porphyry':
       drawRedPorphyry(canvas, ctx);
+      break;
+    case 'daylight-sky':
+      drawDaylightSky(canvas, ctx);
+      break;
+    case 'evening-sky':
+      drawEveningSky(canvas, ctx);
+      break;
+    case 'jacob-silk-damask':
+      drawJacobSilkDamask(canvas, ctx);
       break;
     case 'brandenburger-tor':
       drawGenericArtworkFallback(canvas, ctx, 'Brandenburger Tor (1796)', 'Carl Gotthard Langhans, Berlin');

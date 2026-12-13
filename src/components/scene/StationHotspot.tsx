@@ -37,9 +37,7 @@ export function StationHotspot({
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
             aria-label={`Station ${number}: ${label}`}
-            className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-bold shadow-md transition-transform duration-150 cursor-pointer ${
-              hovered || active ? 'scale-110' : 'scale-100'
-            } ${
+            className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-bold shadow-md transition-colors duration-150 cursor-pointer ${
               highContrast
                 ? active
                   ? 'border-black bg-black text-white'
@@ -54,7 +52,8 @@ export function StationHotspot({
 
           {hovered && (
             <div
-              className={`pointer-events-none absolute left-1/2 bottom-full mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold shadow-lg ${
+              style={{ pointerEvents: 'none' }}
+              className={`pointer-events-none absolute left-1/2 bottom-full mb-2 -translate-x-1/2 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold shadow-lg select-none ${
                 highContrast
                   ? 'border-black bg-white text-black'
                   : 'border-[#B8965A]/70 bg-[#181B20]/92 text-[#F7F4EE]'

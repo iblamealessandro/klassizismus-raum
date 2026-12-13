@@ -15,42 +15,56 @@ interface ExhibitsWall1Props {
   hideLabels: boolean;
   highContrast: boolean;
   onSelectStation: (id: StationId) => void;
+  onFocusPoint: (
+    cameraPos: [number, number, number],
+    lookTarget: [number, number, number],
+    fov?: number
+  ) => void;
+  onOpenColumnOrders: () => void;
 }
+
+const noRaycast = () => null;
 
 function MiniColumnOrders({
   showMarkers,
   hideLabels,
   highContrast,
-  onSelectGate,
+  onOpenColumnOrders,
 }: {
   showMarkers: boolean;
   hideLabels: boolean;
   highContrast: boolean;
-  onSelectGate: () => void;
+  onOpenColumnOrders: () => void;
 }) {
   const marble = useMonolithicMarblePbr();
   const [hovered, setHovered] = useState(false);
 
   return (
-    <group
-      position={[-5.95, 1.55, 0.0]}
-      rotation={[0, Math.PI / 2, 0]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelectGate();
-      }}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        setHovered(true);
-        document.body.style.cursor = 'pointer';
-      }}
-      onPointerOut={() => {
-        setHovered(false);
-        document.body.style.cursor = 'auto';
-      }}
-    >
+    <group position={[-5.96, 1.48, 0.0]} rotation={[0, Math.PI / 2, 0]}>
+      {/* Priority Raycast Hitbox covering all 3 columns & console cleanly above Wall 1 */}
+      <mesh
+        position={[0, 0.36, 0.16]}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (e.delta > 5) return;
+          onOpenColumnOrders();
+        }}
+        onPointerEnter={(e) => {
+          e.stopPropagation();
+          setHovered(true);
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerLeave={() => {
+          setHovered(false);
+          document.body.style.cursor = 'auto';
+        }}
+      >
+        <boxGeometry args={[1.1, 1.12, 0.38]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
       {/* Marble Wall Console Shelf */}
-      <mesh position={[0, -0.04, 0.14]} castShadow receiveShadow>
+      <mesh position={[0, -0.04, 0.14]} castShadow receiveShadow raycast={noRaycast}>
         <boxGeometry args={[1.18, 0.08, 0.28]} />
         <meshStandardMaterial
           color="#EFEAE0"
@@ -60,19 +74,19 @@ function MiniColumnOrders({
           roughness={0.34}
         />
       </mesh>
-      <mesh position={[-0.44, -0.14, 0.1]} castShadow>
+      <mesh position={[-0.44, -0.14, 0.1]} castShadow raycast={noRaycast}>
         <boxGeometry args={[0.08, 0.14, 0.18]} />
         <meshStandardMaterial color="#DFD7C8" roughness={0.78} />
       </mesh>
-      <mesh position={[0.44, -0.14, 0.1]} castShadow>
+      <mesh position={[0.44, -0.14, 0.1]} castShadow raycast={noRaycast}>
         <boxGeometry args={[0.08, 0.14, 0.18]} />
         <meshStandardMaterial color="#DFD7C8" roughness={0.78} />
       </mesh>
 
-      {/* 1. Doric */}
+      {/* 1. Doric (64-segment smooth shaft & echinus) */}
       <group position={[-0.36, 0.4, 0.14]}>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.062, 0.072, 0.8, 16]} />
+        <mesh castShadow raycast={noRaycast}>
+          <cylinderGeometry args={[0.062, 0.072, 0.8, 64]} />
           <meshStandardMaterial
             color="#F2ECE1"
             map={marble.diff}
@@ -80,24 +94,24 @@ function MiniColumnOrders({
             roughness={0.35}
           />
         </mesh>
-        <mesh position={[0, 0.42, 0]}>
-          <cylinderGeometry args={[0.085, 0.062, 0.05, 16]} />
+        <mesh position={[0, 0.42, 0]} raycast={noRaycast}>
+          <cylinderGeometry args={[0.085, 0.062, 0.05, 64]} />
           <meshStandardMaterial color="#F2ECE1" map={marble.diff} roughness={0.38} />
         </mesh>
-        <mesh position={[0, 0.46, 0]}>
+        <mesh position={[0, 0.46, 0]} raycast={noRaycast}>
           <boxGeometry args={[0.19, 0.04, 0.19]} />
           <meshStandardMaterial color="#F2ECE1" map={marble.diff} roughness={0.38} />
         </mesh>
       </group>
 
-      {/* 2. Ionic */}
+      {/* 2. Ionic (64-segment smooth base, shaft & volutes) */}
       <group position={[0, 0.4, 0.14]}>
-        <mesh position={[0, -0.37, 0]}>
-          <cylinderGeometry args={[0.082, 0.092, 0.06, 16]} />
+        <mesh position={[0, -0.37, 0]} raycast={noRaycast}>
+          <cylinderGeometry args={[0.082, 0.092, 0.06, 64]} />
           <meshStandardMaterial color="#F2ECE1" map={marble.diff} roughness={0.38} />
         </mesh>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.058, 0.066, 0.72, 16]} />
+        <mesh castShadow raycast={noRaycast}>
+          <cylinderGeometry args={[0.058, 0.066, 0.72, 64]} />
           <meshStandardMaterial
             color="#F2ECE1"
             map={marble.diff}
@@ -105,28 +119,28 @@ function MiniColumnOrders({
             roughness={0.35}
           />
         </mesh>
-        <mesh position={[-0.07, 0.39, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.036, 0.036, 0.09, 14]} />
+        <mesh position={[-0.07, 0.39, 0]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
+          <cylinderGeometry args={[0.036, 0.036, 0.09, 64]} />
           <meshStandardMaterial color="#C4A05A" metalness={0.75} roughness={0.3} />
         </mesh>
-        <mesh position={[0.07, 0.39, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.036, 0.036, 0.09, 14]} />
+        <mesh position={[0.07, 0.39, 0]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
+          <cylinderGeometry args={[0.036, 0.036, 0.09, 64]} />
           <meshStandardMaterial color="#C4A05A" metalness={0.75} roughness={0.3} />
         </mesh>
-        <mesh position={[0, 0.44, 0]}>
+        <mesh position={[0, 0.44, 0]} raycast={noRaycast}>
           <boxGeometry args={[0.2, 0.035, 0.16]} />
           <meshStandardMaterial color="#F2ECE1" map={marble.diff} roughness={0.38} />
         </mesh>
       </group>
 
-      {/* 3. Corinthian */}
+      {/* 3. Corinthian (64-segment smooth base, shaft & acanthus bell) */}
       <group position={[0.36, 0.4, 0.14]}>
-        <mesh position={[0, -0.37, 0]}>
-          <cylinderGeometry args={[0.082, 0.092, 0.06, 16]} />
+        <mesh position={[0, -0.37, 0]} raycast={noRaycast}>
+          <cylinderGeometry args={[0.082, 0.092, 0.06, 64]} />
           <meshStandardMaterial color="#F2ECE1" map={marble.diff} roughness={0.38} />
         </mesh>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.056, 0.064, 0.68, 16]} />
+        <mesh castShadow raycast={noRaycast}>
+          <cylinderGeometry args={[0.056, 0.064, 0.68, 64]} />
           <meshStandardMaterial
             color="#F2ECE1"
             map={marble.diff}
@@ -134,11 +148,11 @@ function MiniColumnOrders({
             roughness={0.35}
           />
         </mesh>
-        <mesh position={[0, 0.38, 0]}>
-          <cylinderGeometry args={[0.095, 0.058, 0.12, 14]} />
+        <mesh position={[0, 0.38, 0]} raycast={noRaycast}>
+          <cylinderGeometry args={[0.095, 0.058, 0.12, 64]} />
           <meshStandardMaterial color="#C4A05A" metalness={0.72} roughness={0.32} />
         </mesh>
-        <mesh position={[0, 0.46, 0]}>
+        <mesh position={[0, 0.46, 0]} raycast={noRaycast}>
           <boxGeometry args={[0.2, 0.035, 0.2]} />
           <meshStandardMaterial color="#F2ECE1" map={marble.diff} roughness={0.38} />
         </mesh>
@@ -146,17 +160,23 @@ function MiniColumnOrders({
 
       {/* Discreet Toggleable Click-Hint Badge */}
       <InteractiveHintBadge
-        position={[0, -0.26, 0.22]}
+        position={[0, -0.24, 0.26]}
         label="Säulen anklicken"
         visible={showMarkers && !hideLabels}
         highContrast={highContrast}
-        onClick={onSelectGate}
+        onClick={onOpenColumnOrders}
       />
 
       {hovered && (
-        <Html position={[0, 1.02, 0.16]} center zIndexRange={[15, 0]}>
+        <Html
+          position={[0, 1.02, 0.16]}
+          center
+          zIndexRange={[15, 0]}
+          wrapperClass="r3f-tooltip-wrapper"
+          style={{ pointerEvents: 'none' }}
+        >
           <div className="pointer-events-none whitespace-nowrap rounded-md border border-[#B8965A]/70 bg-[#181B20]/92 px-2 py-0.5 text-[11px] font-semibold text-[#F7F4EE] shadow-lg select-none">
-            Dorisch, Ionisch, Korinthisch (Station 2)
+            Drei Säulenordnungen vergleichen
           </div>
         </Html>
       )}
@@ -175,7 +195,7 @@ function AlabasterGateFallback() {
       {[-0.12, 0.12].map((cx) =>
         colZ.map((cz) => (
           <mesh key={`${cx}-${cz}`} position={[cx, 0.24, cz]} castShadow>
-            <cylinderGeometry args={[0.024, 0.03, 0.36, 12]} />
+            <cylinderGeometry args={[0.024, 0.03, 0.36, 32]} />
             <meshStandardMaterial color="#F6F2E9" roughness={0.45} />
           </mesh>
         ))
@@ -200,6 +220,8 @@ export function ExhibitsWall1({
   hideLabels,
   highContrast,
   onSelectStation,
+  onFocusPoint,
+  onOpenColumnOrders,
 }: ExhibitsWall1Props) {
   const marble = useMonolithicMarblePbr();
   const piranesi = stations.find((s) => s.id === 'piranesi-pantheon')!;
@@ -207,7 +229,7 @@ export function ExhibitsWall1({
 
   return (
     <group>
-      {/* Wall 1 LEFT (z = +2.55): Station 1 - Piranesi Pantheon + Companion Marble Bust */}
+      {/* Wall 1 LEFT (z = +2.55): Station 1 - Piranesi Pantheon */}
       <FramedArtwork
         position={[-6.0, 2.18, 2.55]}
         rotationY={Math.PI / 2}
@@ -229,18 +251,13 @@ export function ExhibitsWall1({
         onSelect={() => onSelectStation(piranesi.id)}
       />
 
-      {/* Companion Poly Haven Marble Bust on Fluted Column near Piranesi (z = +3.65) */}
+      {/* Companion Marble Bust on 64-segment Column near Piranesi: focuses camera WITHOUT opening right panel */}
       <group
         position={[-5.28, 0, 3.65]}
         onClick={(e) => {
           e.stopPropagation();
-          onSelectStation(piranesi.id);
-        }}
-        onPointerOver={() => {
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = 'auto';
+          if (e.delta > 5) return;
+          onFocusPoint([-3.05, 1.65, 3.25], [-5.28, 1.32, 3.65], 50);
         }}
       >
         <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
@@ -254,7 +271,7 @@ export function ExhibitsWall1({
           />
         </mesh>
         <mesh position={[0, 0.53, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.17, 0.19, 0.86, 20]} />
+          <cylinderGeometry args={[0.17, 0.19, 0.86, 64]} />
           <meshStandardMaterial
             color="#F1ECE2"
             map={marble.diff}
@@ -283,15 +300,15 @@ export function ExhibitsWall1({
         />
       </group>
 
-      {/* Wall 1 CENTER (z = 0.0): 3 Classical Column Orders */}
+      {/* Wall 1 CENTER (z = 0.0): 3 Classical Column Orders -> dedicated ColumnOrdersToast */}
       <MiniColumnOrders
         showMarkers={showMarkers}
         hideLabels={hideLabels}
         highContrast={highContrast}
-        onSelectGate={() => onSelectStation(brandenburg.id)}
+        onOpenColumnOrders={onOpenColumnOrders}
       />
 
-      {/* Wall 1 RIGHT (z = -2.55, next to Wall 2): Station 2 - Brandenburger Tor 1796 Aquatinta + 3D Scan */}
+      {/* Wall 1 RIGHT (z = -2.55): Station 2 - Brandenburger Tor 1796 Aquatinta */}
       <FramedArtwork
         position={[-6.0, 2.28, -2.55]}
         rotationY={Math.PI / 2}
@@ -304,17 +321,13 @@ export function ExhibitsWall1({
         onClick={() => onSelectStation(brandenburg.id)}
       />
 
+      {/* Brandenburger Tor 3D Model & Pedestal: focuses camera comfortably (~2.3 m away) WITHOUT opening ExhibitCardPanel */}
       <group
         position={[-5.05, 0, -2.55]}
         onClick={(e) => {
           e.stopPropagation();
-          onSelectStation(brandenburg.id);
-        }}
-        onPointerOver={() => {
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = 'auto';
+          if (e.delta > 5) return;
+          onFocusPoint([-2.75, 1.65, -2.55], [-5.05, 1.22, -2.55], 50);
         }}
       >
         {/* Stepped Carrara Marble Pedestal (y = 0..0.88) */}

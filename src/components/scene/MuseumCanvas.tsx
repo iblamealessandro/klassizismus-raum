@@ -31,6 +31,12 @@ interface MuseumCanvasProps {
   highContrast: boolean;
   showMarkers: boolean;
   onSelectStation: (id: StationId) => void;
+  onFocusPoint: (
+    cameraPos: [number, number, number],
+    lookTarget: [number, number, number],
+    fov?: number
+  ) => void;
+  onOpenColumnOrders: () => void;
   onOpenWallText: () => void;
   onSelectMaterialSample: (id: MaterialSampleId) => void;
   onOpenAnalogDigital: () => void;
@@ -49,6 +55,8 @@ export function MuseumCanvas({
   highContrast,
   showMarkers,
   onSelectStation,
+  onFocusPoint,
+  onOpenColumnOrders,
   onOpenWallText,
   onSelectMaterialSample,
   onOpenAnalogDigital,
@@ -59,16 +67,24 @@ export function MuseumCanvas({
   const isEvening = lightingMode === 'candlelight';
 
   const [walkTarget, setWalkTarget] = useState<[number, number, number] | null>(null);
+  const [walkLookTarget, setWalkLookTarget] = useState<[number, number, number] | null>(null);
   const [walkKey, setWalkKey] = useState(0);
 
-  const handleWalkToFloorPoint = useCallback((point: [number, number, number]) => {
-    setWalkTarget(point);
-    setWalkKey((k) => k + 1);
-  }, []);
+  const handleWalkToFloorPoint = useCallback(
+    (
+      point: [number, number, number],
+      lookTarget?: [number, number, number] | null
+    ) => {
+      setWalkTarget(point);
+      setWalkLookTarget(lookTarget ?? null);
+      setWalkKey((k) => k + 1);
+    },
+    []
+  );
 
   // Shadow-casting Sun DirectionalLight outside South Casement Windows for GodraysPass
   const sunLight = useMemo(() => {
-    const light = new THREE.DirectionalLight('#FFF3DA', 1.7);
+    const light = new THREE.DirectionalLight('#FFF1D4', 3.0);
     light.position.set(5.6, 4.7, 10.2);
     light.target.position.set(0.2, 0.6, -2.2);
     light.castShadow = true;
@@ -93,7 +109,7 @@ export function MuseumCanvas({
       <Canvas
         shadows="percentage"
         dpr={[1, 2]}
-        camera={{ fov: 55, near: 0.1, far: 50, position: [0, 1.65, 3.0] }}
+        camera={{ fov: 55, near: 0.1, far: 50, position: [0, 1.65, 3.32] }}
         gl={{
           antialias: false,
           powerPreference: 'high-performance',
@@ -116,7 +132,7 @@ export function MuseumCanvas({
           showMarkers={showMarkers}
           hideLabels={hideLabels}
           highContrast={highContrast}
-          onSelectCeiling={() => onSelectStation('kassettendecke')}
+          onFocusPoint={onFocusPoint}
           onWalkToFloorPoint={handleWalkToFloorPoint}
         />
 
@@ -128,6 +144,8 @@ export function MuseumCanvas({
           hideLabels={hideLabels}
           highContrast={highContrast}
           onSelectStation={onSelectStation}
+          onFocusPoint={onFocusPoint}
+          onOpenColumnOrders={onOpenColumnOrders}
         />
 
         <ExhibitsWall2
@@ -149,6 +167,7 @@ export function MuseumCanvas({
           hideLabels={hideLabels}
           highContrast={highContrast}
           onSelectStation={onSelectStation}
+          onFocusPoint={onFocusPoint}
           onSelectMaterialSample={onSelectMaterialSample}
           onOpenAnalogDigital={onOpenAnalogDigital}
         />
@@ -160,6 +179,7 @@ export function MuseumCanvas({
           hideLabels={hideLabels}
           highContrast={highContrast}
           onSelectStation={onSelectStation}
+          onFocusPoint={onFocusPoint}
         />
 
         {/* Station 9 Discreet Marker directly under the northern ceiling coffer rosette */}
@@ -179,6 +199,7 @@ export function MuseumCanvas({
           desiredFov={desiredFov}
           transitionKey={transitionKey}
           walkTarget={walkTarget}
+          walkLookTarget={walkLookTarget}
           walkKey={walkKey}
           isIntroActive={isIntroActive}
           isModalOpen={isModalOpen}

@@ -11,9 +11,11 @@ import type {
   RoomZoneId,
   StationId,
 } from './types/museum';
+import { clampToValidWalkPoint } from './utils/walkBounds';
 import { MuseumCanvas } from './components/scene/MuseumCanvas';
 import { AnalogDigitalModal } from './components/ui/AnalogDigitalModal';
 import { BottomStationBar } from './components/ui/BottomStationBar';
+import { ColumnOrdersToast } from './components/ui/ColumnOrdersToast';
 import { ExhibitCardPanel } from './components/ui/ExhibitCardPanel';
 import { FloorPlanModal } from './components/ui/FloorPlanModal';
 import { IntroOverlay } from './components/ui/IntroOverlay';
@@ -33,6 +35,7 @@ export function App() {
   const [activeZone, setActiveZone] = useState<RoomZoneId | null>('overview');
   const [activeStationId, setActiveStationId] = useState<StationId | null>(null);
   const [activeMaterialId, setActiveMaterialId] = useState<MaterialSampleId | null>(null);
+  const [isColumnOrdersOpen, setIsColumnOrdersOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
 
   const [desiredPosition, setDesiredPosition] = useState<[number, number, number]>(
@@ -71,11 +74,34 @@ export function App() {
     []
   );
 
+  const handleFocusPoint = useCallback(
+    (
+      cameraPos: [number, number, number],
+      lookTarget: [number, number, number],
+      fov = 52
+    ) => {
+      setIsTourRunning(false);
+      const [cx, cz] = clampToValidWalkPoint(cameraPos[0], cameraPos[2]);
+      triggerCamera([cx, 1.65, cz], lookTarget, fov);
+    },
+    [triggerCamera]
+  );
+
+  const handleOpenColumnOrders = useCallback(() => {
+    setIsTourRunning(false);
+    setActiveStationId(null);
+    setActiveMaterialId(null);
+    setActiveZone('wall1');
+    setIsColumnOrdersOpen(true);
+    triggerCamera([-3.62, 1.65, 0.0], [-5.82, 1.78, 0.0], 50);
+  }, [triggerCamera]);
+
   const handleSelectZone = useCallback(
     (zone: RoomZoneId) => {
       setIsTourRunning(false);
       setActiveStationId(null);
       setActiveMaterialId(null);
+      setIsColumnOrdersOpen(false);
       setActiveZone(zone);
       const preset = ROOM_ZONE_PRESETS[zone];
       const fov =
@@ -99,6 +125,7 @@ export function App() {
       const station = EXHIBIT_STATIONS.find((s) => s.id === id);
       if (!station) return;
       setActiveMaterialId(null);
+      setIsColumnOrdersOpen(false);
       setActiveZone(station.zone);
       setActiveStationId(station.id);
       triggerCamera(
@@ -114,6 +141,7 @@ export function App() {
     setIsTourRunning(false);
     setActiveStationId(null);
     setActiveMaterialId(null);
+    setIsColumnOrdersOpen(false);
     setActiveZone('wall2');
     triggerCamera(WALL_TEXT.cameraPosition, WALL_TEXT.cameraTarget, 50);
     setActiveModal('wallText');
@@ -122,6 +150,7 @@ export function App() {
   const handleStartTour = useCallback(() => {
     setIsIntroActive(false);
     setActiveModal(null);
+    setIsColumnOrdersOpen(false);
     setTourIndex(0);
     setIsTourRunning(true);
     handleSelectStation(EXHIBIT_STATIONS[0].id, true);
@@ -159,12 +188,16 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [activeModal, handleNextTourStep, isIntroActive, isTourRunning, tourIndex]);
 
-  // Escape closes modals, material toast, exhibit card, or tour
+  // Escape closes modals, column/material toast, exhibit card, or tour
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (activeModal) {
         setActiveModal(null);
+        return;
+      }
+      if (isColumnOrdersOpen) {
+        setIsColumnOrdersOpen(false);
         return;
       }
       if (activeMaterialId) {
@@ -182,7 +215,7 @@ export function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeMaterialId, activeModal, activeStationId, isTourRunning]);
+  }, [activeMaterialId, activeModal, activeStationId, isColumnOrdersOpen, isTourRunning]);
 
   return (
     <div
@@ -203,8 +236,11 @@ export function App() {
         highContrast={highContrast}
         showMarkers={showMarkers}
         onSelectStation={(id) => handleSelectStation(id)}
+        onFocusPoint={handleFocusPoint}
+        onOpenColumnOrders={handleOpenColumnOrders}
         onOpenWallText={handleFocusWallText}
         onSelectMaterialSample={(sampleId) => {
+          setIsColumnOrdersOpen(false);
           setActiveMaterialId(sampleId);
         }}
         onOpenAnalogDigital={() => setActiveModal('analogDigital')}
@@ -266,7 +302,10 @@ export function App() {
             setIsTourRunning(false);
           }}
           onSelectStation={(id) => handleSelectStation(id)}
-          onSelectMaterialSample={(id) => setActiveMaterialId(id)}
+          onSelectMaterialSample={(id) => {
+            setIsColumnOrdersOpen(false);
+            setActiveMaterialId(id);
+          }}
         />
       )}
 
@@ -276,6 +315,14 @@ export function App() {
           highContrast={highContrast}
           onClose={() => setActiveMaterialId(null)}
           onJumpToStation={(id) => handleSelectStation(id)}
+        />
+      )}
+
+      {!isIntroActive && isColumnOrdersOpen && !activeMaterial && activeModal === null && (
+        <ColumnOrdersToast
+          highContrast={highContrast}
+          onClose={() => setIsColumnOrdersOpen(false)}
+          onJumpToBrandenburg={() => handleSelectStation('brandenburger-tor')}
         />
       )}
 

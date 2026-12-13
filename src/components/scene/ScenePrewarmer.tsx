@@ -6,11 +6,9 @@ import * as THREE from 'three';
 const PRELOAD_MODEL_URLS = [
   '/assets/models/Chandelier_03/Chandelier_03_1k.gltf',
   '/assets/models/ClassicConsole_01/ClassicConsole_01_1k.gltf',
-  '/assets/models/brass_candleholders/brass_candleholders_1k.gltf',
   '/assets/models/marble_bust_01/marble_bust_01_1k.gltf',
   '/assets/models/sketchfab/brandenburger-tor.glb',
   '/assets/models/sketchfab/classical-statue.glb',
-  '/assets/models/sketchfab/louis-armchair.glb',
   '/assets/models/sketchfab/portland-vase.glb',
 ];
 

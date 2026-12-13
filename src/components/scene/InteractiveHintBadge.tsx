@@ -26,7 +26,7 @@ export function InteractiveHintBadge({
             e.stopPropagation();
             onClick();
           }}
-          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide shadow-md backdrop-blur-sm transition-transform duration-150 hover:scale-105 cursor-pointer select-none ${
+          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide shadow-md backdrop-blur-sm transition-colors duration-150 cursor-pointer select-none ${
             highContrast
               ? 'border-black bg-white text-black hover:bg-amber-100'
               : 'border-[#D9BC7A]/80 bg-[#181B20]/82 text-[#F7F4EE] hover:bg-[#C4A05A] hover:text-[#181B20]'

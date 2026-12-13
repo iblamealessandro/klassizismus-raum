@@ -41,3 +41,9 @@
 .high-contrast-mode {
   font-size: 18px;
 }
+
+.r3f-tooltip-wrapper,
+.r3f-tooltip-wrapper * {
+  pointer-events: none !important;
+  user-select: none;
+}
