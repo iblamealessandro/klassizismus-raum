@@ -15,6 +15,7 @@ import { ExhibitsWall3 } from './ExhibitsWall3';
 import { LightingRig } from './LightingRig';
 import { MuseumPostProcessing } from './MuseumPostProcessing';
 import { RoomArchitecture } from './RoomArchitecture';
+import { ScenePrewarmer } from './ScenePrewarmer';
 import { StationHotspot } from './StationHotspot';
 
 interface MuseumCanvasProps {
@@ -65,9 +66,9 @@ export function MuseumCanvas({
     setWalkKey((k) => k + 1);
   }, []);
 
-  // Create shadow-casting Sun DirectionalLight outside South Casement Windows for GodraysPass
+  // Shadow-casting Sun DirectionalLight outside South Casement Windows for GodraysPass
   const sunLight = useMemo(() => {
-    const light = new THREE.DirectionalLight('#FFF3DA', 3.4);
+    const light = new THREE.DirectionalLight('#FFF3DA', 1.7);
     light.position.set(5.6, 4.7, 10.2);
     light.target.position.set(0.2, 0.6, -2.2);
     light.castShadow = true;
@@ -92,11 +93,12 @@ export function MuseumCanvas({
       <Canvas
         shadows="percentage"
         dpr={[1, 2]}
-        camera={{ fov: 55, near: 0.1, far: 50, position: [0, 1.65, 3.6] }}
+        camera={{ fov: 55, near: 0.1, far: 50, position: [0, 1.65, 3.0] }}
         gl={{
           antialias: false,
           powerPreference: 'high-performance',
           toneMapping: THREE.NoToneMapping,
+          toneMappingExposure: 0.84,
         }}
       >
         <color
@@ -111,6 +113,9 @@ export function MuseumCanvas({
 
         <RoomArchitecture
           lightingMode={lightingMode}
+          showMarkers={showMarkers}
+          hideLabels={hideLabels}
+          highContrast={highContrast}
           onSelectCeiling={() => onSelectStation('kassettendecke')}
           onWalkToFloorPoint={handleWalkToFloorPoint}
         />
@@ -157,7 +162,7 @@ export function MuseumCanvas({
           onSelectStation={onSelectStation}
         />
 
-        {/* Station 9 Discreet Marker on Coffer Beam (never occluding Chandelier_03) */}
+        {/* Station 9 Discreet Marker directly under the northern ceiling coffer rosette */}
         <StationHotspot
           position={station9.hotspotPosition}
           number={station9.number}
@@ -180,6 +185,8 @@ export function MuseumCanvas({
         />
 
         <MuseumPostProcessing sunLight={sunLight} isEvening={isEvening} />
+
+        <ScenePrewarmer />
       </Canvas>
     </div>
   );

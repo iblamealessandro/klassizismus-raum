@@ -35,10 +35,10 @@ function ChandelierFixture({ lightingMode }: { lightingMode: LightingMode }) {
   useFrame(({ clock }) => {
     if (!pointLightRef.current) return;
     const t = clock.getElapsedTime();
-    const target = isEvening ? 26 : 9;
+    const target = isEvening ? 26 : 3.2;
     const flicker = isEvening
       ? Math.sin(t * 6.2) * 1.6 + Math.cos(t * 10.5) * 0.8
-      : Math.sin(t * 2.5) * 0.2;
+      : Math.sin(t * 2.5) * 0.1;
     pointLightRef.current.intensity = THREE.MathUtils.lerp(
       pointLightRef.current.intensity,
       target + flicker,
@@ -87,7 +87,7 @@ function ChandelierFixture({ lightingMode }: { lightingMode: LightingMode }) {
         ref={pointLightRef}
         position={[0, 3.35, 0]}
         color="#FFCA80"
-        intensity={isEvening ? 26 : 9}
+        intensity={isEvening ? 26 : 3.2}
         distance={15}
         decay={1.4}
       />
@@ -107,14 +107,14 @@ export function LightingRig({ lightingMode, sunLight }: LightingRigProps) {
   useFrame(() => {
     sunLight.intensity = THREE.MathUtils.lerp(
       sunLight.intensity,
-      isEvening ? 0.0 : 3.4,
+      isEvening ? 0.0 : 1.7,
       0.08
     );
 
     if (ambientRef.current) {
       ambientRef.current.intensity = THREE.MathUtils.lerp(
         ambientRef.current.intensity,
-        isEvening ? 0.24 : 0.42,
+        isEvening ? 0.22 : 0.24,
         0.07
       );
       ambientRef.current.color.lerp(
@@ -125,14 +125,14 @@ export function LightingRig({ lightingMode, sunLight }: LightingRigProps) {
     if (hemiRef.current) {
       hemiRef.current.intensity = THREE.MathUtils.lerp(
         hemiRef.current.intensity,
-        isEvening ? 0.26 : 0.52,
+        isEvening ? 0.22 : 0.26,
         0.07
       );
     }
     if (bounceLightRef.current) {
       bounceLightRef.current.intensity = THREE.MathUtils.lerp(
         bounceLightRef.current.intensity,
-        isEvening ? 5.5 : 8.5,
+        isEvening ? 5.5 : 3.2,
         0.07
       );
     }
@@ -140,16 +140,16 @@ export function LightingRig({ lightingMode, sunLight }: LightingRigProps) {
 
   return (
     <group>
-      {/* HDRI IBL Environment */}
+      {/* HDRI IBL Environment (damped in daylight for crisp N8AO contrast) */}
       <Suspense fallback={null}>
         <Environment
           files="/assets/hdri/museum.hdr"
-          environmentIntensity={isEvening ? 0.25 : 0.62}
+          environmentIntensity={isEvening ? 0.25 : 0.34}
         />
       </Suspense>
 
-      <ambientLight ref={ambientRef} intensity={0.42} color="#FFFBF2" />
-      <hemisphereLight ref={hemiRef} args={['#FFFDF8', '#9D8F78', 0.52]} />
+      <ambientLight ref={ambientRef} intensity={0.24} color="#FFFBF2" />
+      <hemisphereLight ref={hemiRef} args={['#FFFDF8', '#9D8F78', 0.26]} />
 
       {/* Physical RectAreaLights in the Two South Casement Windows (shining -Z into the salon) */}
       <rectAreaLight
@@ -157,7 +157,7 @@ export function LightingRig({ lightingMode, sunLight }: LightingRigProps) {
         rotation={[-0.12, 0, 0]}
         width={1.76}
         height={3.12}
-        intensity={isEvening ? 0.2 : 4.2}
+        intensity={isEvening ? 0.2 : 2.1}
         color={isEvening ? '#253552' : '#F4F7FF'}
       />
       <rectAreaLight
@@ -165,7 +165,7 @@ export function LightingRig({ lightingMode, sunLight }: LightingRigProps) {
         rotation={[-0.12, 0, 0]}
         width={1.76}
         height={3.12}
-        intensity={isEvening ? 0.2 : 4.2}
+        intensity={isEvening ? 0.2 : 2.1}
         color={isEvening ? '#253552' : '#F4F7FF'}
       />
 
@@ -174,21 +174,21 @@ export function LightingRig({ lightingMode, sunLight }: LightingRigProps) {
         ref={bounceLightRef}
         position={[0, 3.25, -2.5]}
         color="#FFF3DF"
-        intensity={isEvening ? 5.5 : 8.5}
+        intensity={isEvening ? 5.5 : 3.2}
         distance={13}
         decay={1.45}
       />
       <pointLight
         position={[-3.1, 3.3, 0.0]}
         color="#FFF4E2"
-        intensity={isEvening ? 4.2 : 6.2}
+        intensity={isEvening ? 4.2 : 2.4}
         distance={10}
         decay={1.5}
       />
       <pointLight
         position={[3.1, 3.3, 0.0]}
         color="#FFF4E2"
-        intensity={isEvening ? 4.2 : 6.2}
+        intensity={isEvening ? 4.2 : 2.4}
         distance={10}
         decay={1.5}
       />

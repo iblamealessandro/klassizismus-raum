@@ -46,7 +46,7 @@ export function BottomStationBar({
     <nav
       aria-label="Raumbereiche und Ausstellungsstationen"
       className={`fixed bottom-3 left-3 z-30 flex flex-col items-center gap-2 pointer-events-none transition-all ${
-        hasRightPanel ? 'right-3 sm:right-[420px]' : 'right-3'
+        hasRightPanel ? 'right-3 sm:right-[400px]' : 'right-3'
       }`}
     >
       {/* Quick Station Number Strip (1 to 9) */}
@@ -73,7 +73,9 @@ export function BottomStationBar({
               }`}
             >
               <span>{station.number}</span>
-              <span className="hidden lg:inline">{station.shortTitle}</span>
+              <span className={hasRightPanel ? 'hidden xl:inline' : 'hidden lg:inline'}>
+                {station.shortTitle}
+              </span>
             </button>
           );
         })}

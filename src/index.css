@@ -17,6 +17,11 @@
   .font-serif-museum {
     font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   }
+
+  canvas {
+    user-select: none;
+    -webkit-user-select: none;
+  }
 }
 
 /* Custom subtle scrollbars for museum drawers & modals */

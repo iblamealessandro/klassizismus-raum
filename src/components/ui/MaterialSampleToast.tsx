@@ -18,7 +18,7 @@ export function MaterialSampleToast({
     <div
       role="region"
       aria-label={`Materialprobe ${sample.title}`}
-      className={`fixed left-3 bottom-24 z-40 w-[calc(100vw-1.5rem)] sm:w-96 rounded-2xl border p-4 shadow-2xl backdrop-blur-md ${
+      className={`fixed left-3 bottom-24 z-40 w-[calc(100vw-1.5rem)] sm:w-96 rounded-2xl border p-4 shadow-2xl backdrop-blur-md select-text ${
         highContrast
           ? 'border-black bg-white text-black'
           : 'border-[#B8965A]/55 bg-[#F7F4EE]/96 text-[#181B20]'

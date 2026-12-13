@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Html } from '@react-three/drei';
 import type { ArtworkFallbackKey, LightingMode } from '../../types/museum';
 import { useArtworkTexture } from '../../utils/proceduralTextures';
 
@@ -14,6 +15,52 @@ interface FramedArtworkProps {
   frameColor?: string;
   hasMatte?: boolean;
   showPictureLight?: boolean;
+  tooltipLabel?: string;
+}
+
+function HollowFrameBars({
+  innerW,
+  innerH,
+  barThickness,
+  barDepth,
+  zCenter,
+  color,
+  metalness,
+  roughness,
+}: {
+  innerW: number;
+  innerH: number;
+  barThickness: number;
+  barDepth: number;
+  zCenter: number;
+  color: string;
+  metalness: number;
+  roughness: number;
+}) {
+  const outerW = innerW + barThickness * 2;
+  const halfX = innerW / 2 + barThickness / 2;
+  const halfY = innerH / 2 + barThickness / 2;
+
+  return (
+    <group>
+      <mesh position={[0, halfY, zCenter]} castShadow receiveShadow>
+        <boxGeometry args={[outerW, barThickness, barDepth]} />
+        <meshStandardMaterial color={color} metalness={metalness} roughness={roughness} />
+      </mesh>
+      <mesh position={[0, -halfY, zCenter]} castShadow receiveShadow>
+        <boxGeometry args={[outerW, barThickness, barDepth]} />
+        <meshStandardMaterial color={color} metalness={metalness} roughness={roughness} />
+      </mesh>
+      <mesh position={[-halfX, 0, zCenter]} castShadow receiveShadow>
+        <boxGeometry args={[barThickness, innerH, barDepth]} />
+        <meshStandardMaterial color={color} metalness={metalness} roughness={roughness} />
+      </mesh>
+      <mesh position={[halfX, 0, zCenter]} castShadow receiveShadow>
+        <boxGeometry args={[barThickness, innerH, barDepth]} />
+        <meshStandardMaterial color={color} metalness={metalness} roughness={roughness} />
+      </mesh>
+    </group>
+  );
 }
 
 export function FramedArtwork({
@@ -28,6 +75,7 @@ export function FramedArtwork({
   frameColor = '#C69D4B',
   hasMatte = true,
   showPictureLight = true,
+  tooltipLabel,
 }: FramedArtworkProps) {
   const [hovered, setHovered] = useState(false);
   const texture = useArtworkTexture(imageUrl, fallbackKey);
@@ -58,43 +106,69 @@ export function FramedArtwork({
         document.body.style.cursor = 'auto';
       }}
     >
-      {/* Stepped Antique Gold Frame Outer Profile */}
-      <mesh position={[0, 0, 0.068]} castShadow receiveShadow>
-        <boxGeometry args={[outerW, outerH, 0.048]} />
-        <meshStandardMaterial
-          color={hovered ? '#E2C078' : frameColor}
-          metalness={0.82}
-          roughness={0.26}
-        />
+      {/* Archival Backing Board cleanly recessed behind artwork plane (zero Z-fighting) */}
+      <mesh position={[0, 0, 0.072]} castShadow receiveShadow>
+        <boxGeometry args={[outerW - 0.04, outerH - 0.04, 0.02]} />
+        <meshStandardMaterial color="#E8E1D3" roughness={0.86} />
       </mesh>
 
-      {/* Recessed Frame Cove */}
-      <mesh position={[0, 0, 0.086]} castShadow receiveShadow>
-        <boxGeometry args={[outerW - 0.06, outerH - 0.06, 0.028]} />
-        <meshStandardMaterial color="#8E6C2E" metalness={0.72} roughness={0.34} />
-      </mesh>
+      {/* Hollow Stepped Antique Gold Outer Frame Profile */}
+      <HollowFrameBars
+        innerW={innerW + 0.06}
+        innerH={innerH + 0.06}
+        barThickness={0.055}
+        barDepth={0.044}
+        zCenter={0.084}
+        color={frameColor}
+        metalness={0.82}
+        roughness={0.28}
+      />
 
-      {/* Inner Gilded Sight Lip */}
-      <mesh position={[0, 0, 0.098]} receiveShadow>
-        <boxGeometry args={[innerW + 0.03, innerH + 0.03, 0.016]} />
-        <meshStandardMaterial color="#B58E43" metalness={0.78} roughness={0.28} />
-      </mesh>
+      {/* Hollow Recessed Frame Cove */}
+      <HollowFrameBars
+        innerW={innerW + 0.02}
+        innerH={innerH + 0.02}
+        barThickness={0.024}
+        barDepth={0.032}
+        zCenter={0.092}
+        color="#8E6C2E"
+        metalness={0.72}
+        roughness={0.34}
+      />
 
-      {/* Optional Cream Museum Passepartout */}
+      {/* Hollow Inner Gilded Sight Lip */}
+      <HollowFrameBars
+        innerW={innerW}
+        innerH={innerH}
+        barThickness={0.014}
+        barDepth={0.02}
+        zCenter={0.098}
+        color="#B58E43"
+        metalness={0.78}
+        roughness={0.28}
+      />
+
+      {/* Optional Cream Museum Passepartout (4 clean hollow strips around canvas) */}
       {hasMatte && (
-        <mesh position={[0, 0, 0.105]} receiveShadow>
-          <boxGeometry args={[innerW, innerH, 0.008]} />
-          <meshStandardMaterial color="#F2ECE0" roughness={0.82} />
-        </mesh>
+        <HollowFrameBars
+          innerW={width}
+          innerH={height}
+          barThickness={mattePad}
+          barDepth={0.008}
+          zCenter={0.098}
+          color="#EFE9DC"
+          metalness={0.02}
+          roughness={0.84}
+        />
       )}
 
-      {/* Artwork Canvas Plane */}
-      <mesh position={[0, 0, 0.111]} receiveShadow>
+      {/* Artwork Canvas Plane (cleanly spaced ahead of backing board with zero overlay plane) */}
+      <mesh position={[0, 0, 0.106]} receiveShadow>
         <planeGeometry args={[width, height]} />
-        <meshStandardMaterial map={texture} roughness={0.44} metalness={0.02} />
+        <meshStandardMaterial map={texture} roughness={0.5} metalness={0.02} />
       </mesh>
 
-      {/* Classical Brass Picture Light (Bilderleuchte) */}
+      {/* Classical Brass Picture Light (Bilderleuchte): gently brightens on hover */}
       {showPictureLight && (
         <group position={[0, outerH / 2 + 0.12, 0.02]}>
           {/* Wall escutcheon */}
@@ -120,11 +194,32 @@ export function FramedArtwork({
             <meshStandardMaterial
               color="#FFE9BC"
               emissive="#FFD480"
-              emissiveIntensity={isEvening ? 2.8 : 1.5}
+              emissiveIntensity={
+                hovered ? (isEvening ? 3.8 : 2.4) : isEvening ? 2.6 : 1.35
+              }
               roughness={0.2}
             />
           </mesh>
+          {/* Gentle local wash on hover */}
+          {hovered && (
+            <pointLight
+              position={[0, -0.04, 0.26]}
+              color="#FFE2A8"
+              intensity={1.15}
+              distance={2.4}
+              decay={2}
+            />
+          )}
         </group>
+      )}
+
+      {/* Subtle Hover Tooltip */}
+      {hovered && tooltipLabel && (
+        <Html position={[0, -outerH / 2 - 0.12, 0.12]} center zIndexRange={[15, 0]}>
+          <div className="pointer-events-none whitespace-nowrap rounded-md border border-[#B8965A]/70 bg-[#181B20]/92 px-2 py-0.5 text-[11px] font-semibold text-[#F7F4EE] shadow-lg select-none">
+            {tooltipLabel}
+          </div>
+        </Html>
       )}
     </group>
   );

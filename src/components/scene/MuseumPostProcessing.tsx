@@ -32,6 +32,8 @@ export function MuseumPostProcessing({
   useEffect(() => {
     if (!gl || !scene || !camera) return;
 
+    gl.toneMappingExposure = 0.84;
+
     let composer: EffectComposer | null = null;
     try {
       composer = new EffectComposer(gl, {
@@ -43,9 +45,9 @@ export function MuseumPostProcessing({
 
       const n8aoPass = new N8AOPostPass(scene, camera, size.width, size.height);
       n8aoPass.configuration.gammaCorrection = false;
-      n8aoPass.configuration.aoRadius = 0.65;
-      n8aoPass.configuration.intensity = 1.85;
-      n8aoPass.configuration.distanceFalloff = 0.8;
+      n8aoPass.configuration.aoRadius = 0.72;
+      n8aoPass.configuration.intensity = 2.05;
+      n8aoPass.configuration.distanceFalloff = 0.85;
       composer.addPass(n8aoPass);
 
       const godraysPass = new GodraysPass(
@@ -53,7 +55,7 @@ export function MuseumPostProcessing({
         camera as THREE.PerspectiveCamera,
         {
           density: 1 / 128,
-          maxDensity: 0.42,
+          maxDensity: 0.3,
           distanceAttenuation: 2,
           color: new THREE.Color('#ffeed2'),
           raymarchSteps: 60,
@@ -66,8 +68,9 @@ export function MuseumPostProcessing({
 
       const bloomEffect = new BloomEffect({
         mipmapBlur: true,
-        luminanceThreshold: 1.15,
-        intensity: 0.3,
+        luminanceThreshold: 1.65,
+        luminanceSmoothing: 0.15,
+        intensity: 0.22,
       });
 
       const vignetteEffect = new VignetteEffect({
@@ -99,7 +102,7 @@ export function MuseumPostProcessing({
     } catch {
       fallbackModeRef.current = true;
       gl.toneMapping = THREE.ACESFilmicToneMapping;
-      gl.toneMappingExposure = 1.05;
+      gl.toneMappingExposure = 0.84;
       if (composer) {
         composer.dispose();
       }
@@ -129,6 +132,7 @@ export function MuseumPostProcessing({
   }, [size.height, size.width, viewport.dpr]);
 
   useFrame((_, delta) => {
+    gl.toneMappingExposure = 0.84;
     if (fallbackModeRef.current || !composerRef.current) {
       gl.render(scene, camera);
       return;
@@ -138,7 +142,7 @@ export function MuseumPostProcessing({
     } catch {
       fallbackModeRef.current = true;
       gl.toneMapping = THREE.ACESFilmicToneMapping;
-      gl.toneMappingExposure = 1.05;
+      gl.toneMappingExposure = 0.84;
       gl.render(scene, camera);
     }
   }, 1);

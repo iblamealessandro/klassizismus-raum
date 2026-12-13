@@ -78,7 +78,14 @@ export function App() {
       setActiveMaterialId(null);
       setActiveZone(zone);
       const preset = ROOM_ZONE_PRESETS[zone];
-      const fov = zone === 'overview' ? 55 : zone === 'ceiling' ? 58 : 50;
+      const fov =
+        zone === 'overview'
+          ? 55
+          : zone === 'wall1' || zone === 'wall2' || zone === 'wall3'
+            ? 68
+            : zone === 'ceiling'
+              ? 58
+              : 50;
       triggerCamera(preset.position, preset.target, fov);
     },
     [triggerCamera]
@@ -179,7 +186,7 @@ export function App() {
 
   return (
     <div
-      className={`relative h-screen w-screen overflow-hidden select-none ${
+      className={`relative h-screen w-screen overflow-hidden ${
         highContrast ? 'high-contrast-mode' : ''
       }`}
     >

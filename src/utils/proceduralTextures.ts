@@ -249,14 +249,45 @@ function drawQrBoard(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
 function drawRedPorphyry(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
   const w = canvas.width;
   const h = canvas.height;
-  ctx.fillStyle = '#5B1F23';
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#47141A');
+  grad.addColorStop(0.5, '#591B23');
+  grad.addColorStop(1, '#3D1015');
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  for (let i = 0; i < 900; i += 1) {
-    const x = (i * 73) % w;
-    const y = (i * 137) % h;
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(232, 198, 194, 0.35)' : 'rgba(38, 10, 14, 0.45)';
-    ctx.fillRect(x, y, 3, 3);
+  // Translucent mineral veining
+  for (let v = 0; v < 26; v += 1) {
+    ctx.beginPath();
+    let vx = ((v * 59) % w) - 40;
+    let vy = (v * 83) % h;
+    ctx.moveTo(vx, vy);
+    for (let seg = 0; seg < 6; seg += 1) {
+      vx += 52 + ((v * 17 + seg * 29) % 45);
+      vy += ((v + seg) % 2 === 0 ? 1 : -1) * (14 + ((v * 11 + seg * 19) % 26));
+      ctx.lineTo(vx, vy);
+    }
+    ctx.strokeStyle =
+      v % 3 === 0 ? 'rgba(186, 118, 120, 0.16)' : 'rgba(28, 7, 10, 0.28)';
+    ctx.lineWidth = v % 4 === 0 ? 2.6 : 1.3;
+    ctx.stroke();
+  }
+
+  // Fine rosy-cream & dark feldspar porphyry crystal inclusions
+  for (let i = 0; i < 2400; i += 1) {
+    const x = (i * 73 + (i % 7) * 19) % w;
+    const y = (i * 137 + (i % 11) * 23) % h;
+    const r = (i % 3) * 0.65 + 0.7;
+    if (i % 5 === 0) {
+      ctx.fillStyle = 'rgba(232, 204, 198, 0.42)';
+    } else if (i % 5 === 1) {
+      ctx.fillStyle = 'rgba(204, 152, 148, 0.28)';
+    } else {
+      ctx.fillStyle = 'rgba(30, 8, 12, 0.34)';
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -338,13 +369,13 @@ export function getProceduralCanvasTexture(key: ArtworkFallbackKey): THREE.Canva
       drawGenericArtworkFallback(canvas, ctx, 'Angelika Kauffmann: Die Trauer des Telemach', '1783, Öl auf Leinwand');
       break;
     case 'piranesi-pantheon':
-      drawGenericArtworkFallback(canvas, ctx, 'Giovanni Battista Piranesi: Ansicht des Pantheons', '1775 bis 1776, Radierung');
+      drawGenericArtworkFallback(canvas, ctx, 'Giovanni Battista Piranesi: Ansicht des Pantheons', 'ca. 1761, Radierung');
       break;
     case 'jacob-armstuhl':
       drawGenericArtworkFallback(canvas, ctx, 'Georges Jacob: Armstuhl (Fauteuil)', '1788, Vergoldetes Nussbaumholz');
       break;
     case 'valadier-kandelaber':
-      drawGenericArtworkFallback(canvas, ctx, 'Luigi Valadier: Fünfflammige Kandelaber', 'ca. 1774 bis 1785, Porphyr & Bronze');
+      drawGenericArtworkFallback(canvas, ctx, 'Luigi Valadier: Fünfflammige Kandelaber', '1774, Rom, Porphyr & Bronze');
       break;
   }
 

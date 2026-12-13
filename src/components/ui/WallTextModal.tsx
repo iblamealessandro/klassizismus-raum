@@ -17,7 +17,7 @@ export function WallTextModal({ highContrast, onClose }: WallTextModalProps) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${
+        className={`w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden select-text ${
           highContrast
             ? 'border-black bg-white text-black'
             : 'border-[#B8965A]/50 bg-[#F7F4EE] text-[#181B20]'

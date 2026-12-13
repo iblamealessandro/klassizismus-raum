@@ -26,15 +26,15 @@ export function FloorPlanModal({
   onFocusWallText,
 }: FloorPlanModalProps) {
   const stationPositions: Record<StationId, { sx: number; sy: number; labelOffset?: number }> = {
-    'piranesi-pantheon': { ...roomToSvg(-4.4, -2.35) },
-    'brandenburger-tor': { ...roomToSvg(-3.9, 1.85), labelOffset: 30 },
+    'piranesi-pantheon': { ...roomToSvg(-4.4, 2.55) },
+    'brandenburger-tor': { ...roomToSvg(-3.9, -2.55), labelOffset: 30 },
     'david-sokrates': { ...roomToSvg(-3.15, -4.35) },
     'kauffmann-telemach': { ...roomToSvg(3.15, -4.35) },
     'jacob-armstuhl': { ...roomToSvg(3.95, -2.65), labelOffset: 30 },
     'valadier-kandelaber': { ...roomToSvg(4.05, 0.0) },
     'wedgwood-portland': { ...roomToSvg(3.85, 2.5), labelOffset: -22 },
-    'schadow-prinzessinnen': { ...roomToSvg(-0.55, -0.85), labelOffset: 34 },
-    kassettendecke: { ...roomToSvg(0, -2.05), labelOffset: 24 },
+    'schadow-prinzessinnen': { ...roomToSvg(-0.6, 0.35), labelOffset: 34 },
+    kassettendecke: { ...roomToSvg(0, -3.2), labelOffset: 24 },
   };
 
   return (
@@ -47,7 +47,7 @@ export function FloorPlanModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${
+        className={`w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden select-text ${
           highContrast
             ? 'border-black bg-white text-black'
             : 'border-[#B8965A]/50 bg-[#F7F4EE] text-[#181B20]'
@@ -100,7 +100,7 @@ export function FloorPlanModal({
             <div className="overflow-x-auto">
               <svg
                 viewBox="0 0 840 650"
-                className="w-full max-w-[820px] mx-auto select-none"
+                className="w-full max-w-[820px] mx-auto"
                 role="img"
                 aria-label="Maßstabsgetreuer Raumgrundriss des Ausstellungsraums mit 9 Stationen, Fenstern, Sitzbank, Materialstation und Eingang"
               >
@@ -150,7 +150,7 @@ export function FloorPlanModal({
                 {/* Accessible Wheelchair Turning Circles */}
                 <circle
                   cx={280}
-                  cy={325}
+                  cy={265}
                   r={37.5}
                   fill="#E4EFE8"
                   stroke="#4C8A64"
@@ -159,18 +159,18 @@ export function FloorPlanModal({
                 />
                 <circle
                   cx={560}
-                  cy={325}
+                  cy={265}
                   r={37.5}
                   fill="#E4EFE8"
                   stroke="#4C8A64"
                   strokeWidth="1.5"
                   strokeDasharray="5 4"
                 />
-                <text x={280} y={322} textAnchor="middle" fontSize="8.5" fill="#2F6243" fontWeight="600">
+                <text x={280} y={262} textAnchor="middle" fontSize="8.5" fill="#2F6243" fontWeight="600">
                   <tspan x={280} dy="0">Wendekreis</tspan>
                   <tspan x={280} dy="11">Ø 1,5 m</tspan>
                 </text>
-                <text x={560} y={322} textAnchor="middle" fontSize="8.5" fill="#2F6243" fontWeight="600">
+                <text x={560} y={262} textAnchor="middle" fontSize="8.5" fill="#2F6243" fontWeight="600">
                   <tspan x={560} dy="0">Wendekreis</tspan>
                   <tspan x={560} dy="11">Ø 1,5 m</tspan>
                 </text>
@@ -219,7 +219,9 @@ export function FloorPlanModal({
                 </text>
 
                 {/* Furniture Footprints */}
-                <rect x="135" y="376" width="44" height="72" rx="4" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
+                {/* Wall 1: Piranesi Bust Pedestal (bottom-left) & Brandenburg Gate Pedestal (top-left) */}
+                <circle cx="156" cy="502" r="12" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
+                <rect x="135" y="156" width="44" height="72" rx="4" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
                 <rect x="646" y="164" width="48" height="48" rx="4" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
                 <circle cx="680" cy="266" r="13" fill="#C4A05A" stroke="#6E5220" strokeWidth="1.5" />
                 <circle cx="680" cy="374" r="13" fill="#C4A05A" stroke="#6E5220" strokeWidth="1.5" />
@@ -228,12 +230,12 @@ export function FloorPlanModal({
                   Materialstation & QR
                 </text>
 
-                {/* Center: Marble Stele & Classical Sculpture */}
-                <rect x="370" y="264" width="46" height="24" rx="3" fill="#EAE5DB" stroke="#6E6557" strokeWidth="1.8" />
-                <rect x="434" y="256" width="38" height="38" rx="3" fill="#F2EDE4" stroke="#6E6557" strokeWidth="1.8" />
-                {/* Center: Velvet Bench */}
-                <rect x="368" y="397" width="104" height="36" rx="6" fill="#6D323A" stroke="#3D1A1F" strokeWidth="1.5" />
-                <text x="420" y="451" textAnchor="middle" fontSize="11" fill="#4A5D6A" fontWeight="600">
+                {/* Center: Marble Stele & Classical Sculpture (z = +0.35) */}
+                <rect x="367" y="325" width="46" height="24" rx="3" fill="#EAE5DB" stroke="#6E6557" strokeWidth="1.8" />
+                <rect x="435" y="318" width="38" height="38" rx="3" fill="#F2EDE4" stroke="#6E6557" strokeWidth="1.8" />
+                {/* Center: Velvet Bench (z = +2.35) */}
+                <rect x="368" y="420" width="104" height="34" rx="6" fill="#6D323A" stroke="#3D1A1F" strokeWidth="1.5" />
+                <text x="420" y="470" textAnchor="middle" fontSize="11" fill="#4A5D6A" fontWeight="600">
                   Samt-Sitzbank
                 </text>
 

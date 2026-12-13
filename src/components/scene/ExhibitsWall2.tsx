@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import type { ExhibitStation, LightingMode, StationId } from '../../types/museum';
 import { FramedArtwork } from './FramedArtwork';
+import { InteractiveHintBadge } from './InteractiveHintBadge';
 import { StationHotspot } from './StationHotspot';
 
 interface ExhibitsWall2Props {
@@ -24,7 +24,6 @@ export function ExhibitsWall2({
   onSelectStation,
   onOpenWallText,
 }: ExhibitsWall2Props) {
-  const [wallTextHovered, setWallTextHovered] = useState(false);
   const david = stations.find((s) => s.id === 'david-sokrates')!;
   const kauffmann = stations.find((s) => s.id === 'kauffmann-telemach')!;
 
@@ -39,6 +38,7 @@ export function ExhibitsWall2({
         imageUrl={david.imageUrl}
         fallbackKey={david.fallbackKey}
         lightingMode={lightingMode}
+        tooltipLabel="Station 3: Der Tod des Sokrates"
         onClick={() => onSelectStation(david.id)}
       />
       <StationHotspot
@@ -52,26 +52,26 @@ export function ExhibitsWall2({
       />
 
       {/* Center: Clickable Central Wall Text Board */}
-      <group
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setWallTextHovered(true);
-        }}
-        onPointerOut={() => setWallTextHovered(false)}
-      >
-        <FramedArtwork
-          position={[0, 2.15, -5.0]}
-          rotationY={0}
-          width={1.84}
-          height={1.44}
-          imageUrl={null}
-          fallbackKey="wall-text-board"
-          lightingMode={lightingMode}
-          onClick={onOpenWallText}
-          frameColor={wallTextHovered ? '#E2C078' : '#B8965A'}
-          hasMatte={false}
-        />
-      </group>
+      <FramedArtwork
+        position={[0, 2.15, -5.0]}
+        rotationY={0}
+        width={1.84}
+        height={1.44}
+        imageUrl={null}
+        fallbackKey="wall-text-board"
+        lightingMode={lightingMode}
+        onClick={onOpenWallText}
+        frameColor="#B8965A"
+        hasMatte={false}
+        tooltipLabel="Wandtext öffnen"
+      />
+      <InteractiveHintBadge
+        position={[0, 1.24, -4.86]}
+        label="Wandtext öffnen"
+        visible={showMarkers && !hideLabels}
+        highContrast={highContrast}
+        onClick={onOpenWallText}
+      />
 
       {/* Right: Station 4 - Angelika Kauffmann: Die Trauer des Telemach */}
       <FramedArtwork
@@ -82,6 +82,7 @@ export function ExhibitsWall2({
         imageUrl={kauffmann.imageUrl}
         fallbackKey={kauffmann.fallbackKey}
         lightingMode={lightingMode}
+        tooltipLabel="Station 4: Die Trauer des Telemach"
         onClick={() => onSelectStation(kauffmann.id)}
       />
       <StationHotspot

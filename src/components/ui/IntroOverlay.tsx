@@ -24,7 +24,7 @@ export function IntroOverlay({
       aria-labelledby="intro-title"
     >
       <div
-        className={`w-full max-w-2xl rounded-2xl border shadow-2xl p-6 sm:p-8 transition-colors ${
+        className={`w-full max-w-2xl rounded-2xl border shadow-2xl p-6 sm:p-8 transition-colors select-text ${
           highContrast
             ? 'border-black bg-white text-black'
             : 'border-[#B8965A]/45 bg-[#F7F4EE]/95 text-[#181B20]'

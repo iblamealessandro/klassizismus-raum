@@ -1,5 +1,5 @@
 import type { ExhibitStation, StationId } from '../../types/museum';
-import { usePbrTextureSet } from '../../utils/pbrTextures';
+import { useMonolithicMarblePbr } from '../../utils/pbrTextures';
 import { useArtworkTexture } from '../../utils/proceduralTextures';
 import { NormalizedGltfModel } from './NormalizedGltfModel';
 import { StationHotspot } from './StationHotspot';
@@ -21,7 +21,7 @@ export function CenterPieces({
   highContrast,
   onSelectStation,
 }: CenterPiecesProps) {
-  const marble = usePbrTextureSet('marble_01', 1, 1);
+  const marble = useMonolithicMarblePbr();
   const prinzessinnenTex = useArtworkTexture(
     station8.imageUrl,
     station8.fallbackKey
@@ -29,9 +29,9 @@ export function CenterPieces({
 
   return (
     <group>
-      {/* Station 8: Carrara Marble & Glass Exhibition Stele (x = -0.58, z = -0.85) */}
+      {/* Station 8: Carrara Marble & Glass Exhibition Stele (shifted south to z = +0.35 so Wall 2 is never occluded) */}
       <group
-        position={[-0.58, 0, -0.85]}
+        position={[-0.6, 0, 0.35]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectStation(station8.id);
@@ -47,6 +47,7 @@ export function CenterPieces({
         <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.04, 0.1, 0.5]} />
           <meshStandardMaterial
+            color="#F2EDE4"
             map={marble.diff}
             normalMap={marble.nor}
             roughnessMap={marble.rough}
@@ -56,6 +57,7 @@ export function CenterPieces({
         <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.92, 0.68, 0.4]} />
           <meshStandardMaterial
+            color="#EEE8DD"
             map={marble.diff}
             normalMap={marble.nor}
             roughnessMap={marble.rough}
@@ -65,6 +67,7 @@ export function CenterPieces({
         <mesh position={[0, 0.8, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.98, 0.04, 0.44]} />
           <meshStandardMaterial
+            color="#F4EFE6"
             map={marble.diff}
             normalMap={marble.nor}
             roughnessMap={marble.rough}
@@ -99,17 +102,17 @@ export function CenterPieces({
           {/* Inner Cream Archival Backing Board */}
           <mesh position={[0, 0, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.78, 1.17, 0.022]} />
-            <meshStandardMaterial color="#F2ECE0" roughness={0.78} />
+            <meshStandardMaterial color="#EAE3D6" roughness={0.82} />
           </mesh>
 
           {/* Double-Sided High-Res Museum Print of Schadow's Prinzessinnengruppe */}
           <mesh position={[0, 0, 0.013]}>
             <planeGeometry args={[0.68, 1.04]} />
-            <meshStandardMaterial map={prinzessinnenTex} roughness={0.4} />
+            <meshStandardMaterial map={prinzessinnenTex} roughness={0.44} />
           </mesh>
           <mesh position={[0, 0, -0.013]} rotation={[0, Math.PI, 0]}>
             <planeGeometry args={[0.68, 1.04]} />
-            <meshStandardMaterial map={prinzessinnenTex} roughness={0.4} />
+            <meshStandardMaterial map={prinzessinnenTex} roughness={0.44} />
           </mesh>
 
           {/* Protective Low-Reflection Museum Glass Panes (castShadow=false) */}
@@ -133,9 +136,9 @@ export function CenterPieces({
         </mesh>
       </group>
 
-      {/* Companion Classical Marble Statue Pedestal (x = +0.68, z = -0.85) */}
+      {/* Companion Classical Marble Statue Pedestal (x = +0.68, z = +0.35) */}
       <group
-        position={[0.68, 0, -0.85]}
+        position={[0.68, 0, 0.35]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectStation(station8.id);
@@ -151,6 +154,7 @@ export function CenterPieces({
         <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.8, 0.1, 0.8]} />
           <meshStandardMaterial
+            color="#F2EDE4"
             map={marble.diff}
             normalMap={marble.nor}
             roughnessMap={marble.rough}
@@ -160,6 +164,7 @@ export function CenterPieces({
         <mesh position={[0, 0.47, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.66, 0.74, 0.66]} />
           <meshStandardMaterial
+            color="#EEE8DD"
             map={marble.diff}
             normalMap={marble.nor}
             roughnessMap={marble.rough}
@@ -169,6 +174,7 @@ export function CenterPieces({
         <mesh position={[0, 0.87, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.74, 0.06, 0.74]} />
           <meshStandardMaterial
+            color="#F4EFE6"
             map={marble.diff}
             normalMap={marble.nor}
             roughnessMap={marble.rough}
@@ -205,8 +211,8 @@ export function CenterPieces({
         onSelect={() => onSelectStation(station8.id)}
       />
 
-      {/* Neoclassical Mahogany & Bordeaux Velvet Museum Bench (x = 0, z = +1.9) */}
-      <group position={[0, 0, 1.9]}>
+      {/* Neoclassical Mahogany & Bordeaux Velvet Museum Bench (x = 0, z = +2.35) */}
+      <group position={[0, 0, 2.35]}>
         {/* 6 Fluted Tapered Mahogany Legs with Turned Brass Sabots */}
         {[
           [-0.9, 0, -0.25],
