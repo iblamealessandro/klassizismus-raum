@@ -11,3 +11,6 @@ dist/
 .dev.vars*
 !.dev.vars.example
 !.env.example
+
+# raw source models & local conversion tools
+_raw_models/

@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import type {
   ExhibitStation,
+  GraphicsQuality,
   LightingMode,
   MaterialSampleId,
   StationId,
@@ -22,6 +23,7 @@ interface MuseumCanvasProps {
   stations: ExhibitStation[];
   activeStationId: StationId | null;
   lightingMode: LightingMode;
+  graphicsQuality: GraphicsQuality;
   desiredPosition: [number, number, number];
   desiredTarget: [number, number, number];
   desiredFov: number;
@@ -47,6 +49,7 @@ export function MuseumCanvas({
   stations,
   activeStationId,
   lightingMode,
+  graphicsQuality,
   desiredPosition,
   desiredTarget,
   desiredFov,
@@ -110,7 +113,7 @@ export function MuseumCanvas({
     <div className="fixed inset-0 h-full w-full bg-[#181B20]">
       <Canvas
         shadows="percentage"
-        dpr={[1, 1.5]}
+        dpr={graphicsQuality === 'high' ? [1, 1.5] : 1}
         camera={{ fov: 55, near: 0.1, far: 50, position: [0, 1.65, 3.2] }}
         gl={{
           antialias: false,
@@ -209,7 +212,11 @@ export function MuseumCanvas({
           isModalOpen={isModalOpen}
         />
 
-        <MuseumPostProcessing sunLight={sunLight} isEvening={isEvening} />
+        <MuseumPostProcessing
+          sunLight={sunLight}
+          isEvening={isEvening}
+          graphicsQuality={graphicsQuality}
+        />
 
         <ScenePrewarmer />
       </Canvas>

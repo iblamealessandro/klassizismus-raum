@@ -222,17 +222,16 @@ export function FloorPlanModal({
                 {/* Wall 1: Piranesi Bust Pedestal (z = +3.2) & Brandenburg Gate Pedestal (z = -3.2) */}
                 <circle cx="154" cy="480" r="12" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
                 <rect x="141" y="124" width="46" height="72" rx="4" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
-                {/* Wall 3: Armchair Podium (z = -3.2), Symmetrical Candelabras (z = +-1.15), Console (z = +3.2) */}
+                {/* Wall 3: Armchair Podium (z = -3.2), Centered Candelabrum Pedestal (z = 0.0), Console (z = +3.2) */}
                 <rect x="646" y="132" width="56" height="56" rx="4" fill="#DDD6C7" stroke="#6E6557" strokeWidth="1.5" />
-                <circle cx="682" cy="262" r="13" fill="#C4A05A" stroke="#6E5220" strokeWidth="1.5" />
-                <circle cx="682" cy="378" r="13" fill="#C4A05A" stroke="#6E5220" strokeWidth="1.5" />
+                <circle cx="682" cy="320" r="13" fill="#C4A05A" stroke="#6E5220" strokeWidth="1.5" />
                 <rect x="664" y="439" width="36" height="82" rx="4" fill="#5A422B" stroke="#181B20" strokeWidth="1.5" />
                 <text x="674" y="538" textAnchor="middle" fontSize="10" fill="#4A5D6A" fontWeight="600">
                   Materialstation & QR
                 </text>
 
-                {/* Center: Centered Marble Stele (x = 0, z = +0.55) */}
-                <rect x="394" y="335" width="52" height="25" rx="3" fill="#EAE5DB" stroke="#6E6557" strokeWidth="1.8" />
+                {/* Center: Centered Dark Green-Gray Marble Pedestal for Prinzessinnengruppe (x = 0, z = +0.55) */}
+                <rect x="394" y="335" width="52" height="31" rx="3" fill="#35423E" stroke="#181B20" strokeWidth="1.8" />
                 {/* Center: Velvet Bench (z = +2.35) */}
                 <rect x="368" y="420" width="104" height="34" rx="6" fill="#6D323A" stroke="#3D1A1F" strokeWidth="1.5" />
                 <text x="420" y="470" textAnchor="middle" fontSize="11" fill="#4A5D6A" fontWeight="600">

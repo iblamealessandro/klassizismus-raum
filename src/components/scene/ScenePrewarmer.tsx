@@ -3,16 +3,21 @@ import { useGLTF, useProgress } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
+useGLTF.setDecoderPath('/draco/');
+
 const PRELOAD_MODEL_URLS = [
   '/assets/models/Chandelier_03/Chandelier_03_1k.gltf',
   '/assets/models/ClassicConsole_01/ClassicConsole_01_1k.gltf',
   '/assets/models/marble_bust_01/marble_bust_01_1k.gltf',
   '/assets/models/sketchfab/brandenburger-tor.glb',
   '/assets/models/sketchfab/portland-vase.glb',
+  '/assets/models/sketchfab/classical-candelabrum.glb',
+  '/assets/models/custom/armchair-jacob.glb',
+  '/assets/models/custom/prinzessinnengruppe.glb',
 ];
 
 for (const url of PRELOAD_MODEL_URLS) {
-  useGLTF.preload(url);
+  useGLTF.preload(url, '/draco/');
 }
 
 function prewarmScene(

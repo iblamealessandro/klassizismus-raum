@@ -7,6 +7,7 @@ import {
   WALL_TEXT,
 } from './data/museumData';
 import type {
+  GraphicsQuality,
   LightingMode,
   MaterialSampleId,
   RoomZoneId,
@@ -29,9 +30,30 @@ type ActiveModal = 'wallText' | 'floorPlan' | 'analogDigital' | null;
 export function App() {
   const [isIntroActive, setIsIntroActive] = useState(true);
   const [lightingMode, setLightingMode] = useState<LightingMode>('daylight');
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() => {
+    try {
+      return window.localStorage.getItem('klassizismus-graphics-quality') === 'laptop'
+        ? 'laptop'
+        : 'high';
+    } catch {
+      return 'high';
+    }
+  });
   const [highContrast, setHighContrast] = useState(false);
   const [showMarkers, setShowMarkers] = useState(true);
   const [topBarCollapsed, setTopBarCollapsed] = useState(false);
+
+  const handleToggleGraphicsQuality = useCallback(() => {
+    setGraphicsQuality((prev) => {
+      const next: GraphicsQuality = prev === 'high' ? 'laptop' : 'high';
+      try {
+        window.localStorage.setItem('klassizismus-graphics-quality', next);
+      } catch {
+        // Ignore storage errors in restricted browsing modes
+      }
+      return next;
+    });
+  }, []);
 
   const [activeZone, setActiveZone] = useState<RoomZoneId | null>('overview');
   const [activeStationId, setActiveStationId] = useState<StationId | null>(null);
@@ -254,6 +276,7 @@ export function App() {
         stations={EXHIBIT_STATIONS}
         activeStationId={activeStationId}
         lightingMode={lightingMode}
+        graphicsQuality={graphicsQuality}
         desiredPosition={desiredPosition}
         desiredTarget={desiredTarget}
         desiredFov={desiredFov}
@@ -295,6 +318,7 @@ export function App() {
           <TopBar
             collapsed={topBarCollapsed}
             lightingMode={lightingMode}
+            graphicsQuality={graphicsQuality}
             highContrast={highContrast}
             showMarkers={showMarkers}
             onToggleCollapse={() => setTopBarCollapsed((v) => !v)}
@@ -304,6 +328,7 @@ export function App() {
             onToggleLighting={() =>
               setLightingMode((m) => (m === 'daylight' ? 'candlelight' : 'daylight'))
             }
+            onToggleGraphicsQuality={handleToggleGraphicsQuality}
             onToggleMarkers={() => setShowMarkers((v) => !v)}
             onToggleHighContrast={() => setHighContrast((v) => !v)}
           />

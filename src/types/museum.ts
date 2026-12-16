@@ -1,5 +1,7 @@
 export type LightingMode = 'daylight' | 'candlelight';
 
+export type GraphicsQuality = 'high' | 'laptop';
+
 export type RoomZoneId =
   | 'overview'
   | 'wall1'
@@ -27,7 +29,10 @@ export type ArtworkFallbackKey =
   | 'red-porphyry'
   | 'daylight-sky'
   | 'evening-sky'
-  | 'jacob-silk-damask';
+  | 'jacob-silk-damask'
+  | 'lacquered-door-wood'
+  | 'dark-walnut-wood'
+  | 'chased-gilt-bronze';
 
 export type MaterialSampleId =
   | 'sample-marble'

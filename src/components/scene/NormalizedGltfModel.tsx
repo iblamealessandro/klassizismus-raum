@@ -2,6 +2,11 @@ import { Component, type ReactNode, Suspense, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
+useGLTF.setDecoderPath('/draco/');
+
+const noRaycast = () => null;
+const HIGH_POLY_TRI_THRESHOLD = 80000;
+
 interface ErrorBoundaryProps {
   fallback: ReactNode;
   children: ReactNode;
@@ -33,6 +38,8 @@ interface InnerNormalizedGltfProps {
   targetMaxPlanarSpan?: number;
   verticalAnchor?: 'bottom' | 'top';
   autoAlignWideAxisToZ?: boolean;
+  centerPlanarByBottomSliceRatio?: number;
+  disableMeshRaycast?: boolean;
   rotationY?: number;
   position?: [number, number, number];
   castShadow?: boolean;
@@ -47,13 +54,15 @@ function InnerNormalizedGltf({
   targetMaxPlanarSpan,
   verticalAnchor = 'bottom',
   autoAlignWideAxisToZ = false,
+  centerPlanarByBottomSliceRatio,
+  disableMeshRaycast = false,
   rotationY = 0,
   position = [0, 0, 0],
   castShadow = true,
   receiveShadow = true,
   materialTweaks,
 }: InnerNormalizedGltfProps) {
-  const gltf = useGLTF(url);
+  const gltf = useGLTF(url, '/draco/');
 
   const { wrapperGroup } = useMemo(() => {
     let source: THREE.Object3D = gltf.scene;
@@ -92,6 +101,40 @@ function InnerNormalizedGltf({
     box.getSize(size);
     box.getCenter(center);
 
+    let anchorCenterX = center.x;
+    let anchorCenterZ = center.z;
+    if (
+      centerPlanarByBottomSliceRatio &&
+      centerPlanarByBottomSliceRatio > 0 &&
+      size.y > 0.0001
+    ) {
+      const maxSliceY = box.min.y + size.y * centerPlanarByBottomSliceRatio;
+      let sliceMinX = Infinity;
+      let sliceMaxX = -Infinity;
+      let sliceMinZ = Infinity;
+      let sliceMaxZ = -Infinity;
+      const tmp = new THREE.Vector3();
+      orientGroup.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.geometry) return;
+        const posAttr = mesh.geometry.getAttribute('position');
+        if (!posAttr) return;
+        for (let i = 0; i < posAttr.count; i += 1) {
+          tmp.fromBufferAttribute(posAttr, i).applyMatrix4(mesh.matrixWorld);
+          if (tmp.y <= maxSliceY) {
+            if (tmp.x < sliceMinX) sliceMinX = tmp.x;
+            if (tmp.x > sliceMaxX) sliceMaxX = tmp.x;
+            if (tmp.z < sliceMinZ) sliceMinZ = tmp.z;
+            if (tmp.z > sliceMaxZ) sliceMaxZ = tmp.z;
+          }
+        }
+      });
+      if (sliceMinX <= sliceMaxX && sliceMinZ <= sliceMaxZ) {
+        anchorCenterX = (sliceMinX + sliceMaxX) * 0.5;
+        anchorCenterZ = (sliceMinZ + sliceMaxZ) * 0.5;
+      }
+    }
+
     let scale = 1;
     const candidates: number[] = [];
     if (targetHeight && size.y > 0.0001) {
@@ -108,9 +151,9 @@ function InnerNormalizedGltf({
     orientGroup.scale.setScalar(scale);
     const anchorY = verticalAnchor === 'top' ? box.max.y : box.min.y;
     orientGroup.position.set(
-      -center.x * scale,
+      -anchorCenterX * scale,
       -anchorY * scale,
-      -center.z * scale
+      -anchorCenterZ * scale
     );
 
     orientGroup.traverse((obj) => {
@@ -119,15 +162,28 @@ function InnerNormalizedGltf({
         mesh.castShadow = castShadow;
         mesh.receiveShadow = receiveShadow;
 
-        const bvhGeom = mesh.geometry as unknown as {
-          boundsTree?: unknown;
-          computeBoundsTree?: () => void;
-        };
-        if (mesh.geometry && !bvhGeom.boundsTree && typeof bvhGeom.computeBoundsTree === 'function') {
-          try {
-            bvhGeom.computeBoundsTree();
-          } catch {
-            // Skip non-indexed or degenerate geometry safely
+        const triCount =
+          ((mesh.geometry?.index
+            ? mesh.geometry.index.count
+            : mesh.geometry?.attributes?.position?.count ?? 0) as number) / 3;
+
+        if (disableMeshRaycast || triCount > HIGH_POLY_TRI_THRESHOLD) {
+          mesh.raycast = noRaycast;
+        } else {
+          const bvhGeom = mesh.geometry as unknown as {
+            boundsTree?: unknown;
+            computeBoundsTree?: () => void;
+          };
+          if (
+            mesh.geometry &&
+            !bvhGeom.boundsTree &&
+            typeof bvhGeom.computeBoundsTree === 'function'
+          ) {
+            try {
+              bvhGeom.computeBoundsTree();
+            } catch {
+              // Skip non-indexed or degenerate geometry safely
+            }
           }
         }
 
@@ -138,6 +194,7 @@ function InnerNormalizedGltf({
           if (std.map) std.map.anisotropy = 8;
           if (std.normalMap) std.normalMap.anisotropy = 8;
           if (std.roughnessMap) std.roughnessMap.anisotropy = 8;
+          if (std.metalnessMap) std.metalnessMap.anisotropy = 8;
         });
 
         if (materialTweaks) {
@@ -150,6 +207,8 @@ function InnerNormalizedGltf({
   }, [
     autoAlignWideAxisToZ,
     castShadow,
+    centerPlanarByBottomSliceRatio,
+    disableMeshRaycast,
     gltf.scene,
     materialTweaks,
     nodeName,

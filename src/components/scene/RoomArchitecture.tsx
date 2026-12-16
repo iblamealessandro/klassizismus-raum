@@ -26,7 +26,6 @@ interface RoomArchitectureProps {
 
 const WALL_COLOR = '#495D69';
 const TRIM_COLOR = '#E6DFD2';
-const DOOR_RECESS_COLOR = '#DDD5C4';
 const FLUTE_RECESS_COLOR = '#CBC1B0';
 const CEILING_COLOR = '#EAE3D6';
 const GOLD_COLOR = '#C4A05A';
@@ -394,6 +393,7 @@ export function RoomArchitecture({
   const wallPlaster = usePbrTextureSet('plastered_wall_02', 6, 3);
   const trimPlaster = usePbrTextureSet('plastered_wall_02', 12, 12);
   const doorPlaster = usePbrTextureSet('plastered_wall_02', 8, 14);
+  const doorWoodTex = useMemo(() => getProceduralCanvasTexture('lacquered-door-wood'), []);
   const southPlaqueTex = useMemo(() => getProceduralCanvasTexture('south-plaque'), []);
   const daylightSkyTex = useMemo(() => getProceduralCanvasTexture('daylight-sky'), []);
   const eveningSkyTex = useMemo(() => getProceduralCanvasTexture('evening-sky'), []);
@@ -550,11 +550,11 @@ export function RoomArchitecture({
   };
 
   const dentilXs = useMemo(
-    () => Array.from({ length: 46 }, (_, i) => -5.6 + i * 0.25),
+    () => Array.from({ length: 45 }, (_, i) => (i - 22) * 0.25),
     []
   );
   const dentilZs = useMemo(
-    () => Array.from({ length: 38 }, (_, i) => -4.6 + i * 0.25),
+    () => Array.from({ length: 37 }, (_, i) => (i - 18) * 0.25),
     []
   );
 
@@ -912,7 +912,7 @@ export function RoomArchitecture({
       {/* Symmetrical Wall Moldings (Boiserie) Centered Around Every Exhibit Bay */}
       {/* North Wall (Wall 2): x = -3.4, 0.0, +3.4 */}
       <WallPanelMolding position={[-3.4, 2.36, -5.0]} width={2.68} height={2.52} trimTex={trimTex} />
-      <WallPanelMolding position={[0.0, 2.36, -5.0]} width={2.45} height={2.52} trimTex={trimTex} />
+      <WallPanelMolding position={[0.0, 2.36, -5.0]} width={2.68} height={2.52} trimTex={trimTex} />
       <WallPanelMolding position={[3.4, 2.36, -5.0]} width={2.68} height={2.52} trimTex={trimTex} />
 
       {/* West Wall (Wall 1): z = +3.2, 0.0, -3.2 */}
@@ -925,7 +925,7 @@ export function RoomArchitecture({
       <WallPanelMolding position={[6.0, 2.36, 0.0]} rotationY={-Math.PI / 2} width={2.36} height={2.52} trimTex={trimTex} />
       <WallPanelMolding position={[6.0, 2.36, 3.2]} rotationY={-Math.PI / 2} width={2.36} height={2.52} trimTex={trimTex} />
 
-      {/* South Wall Symmetrical Double Door with True Inward-Recessed Cassettes (z = +5.0) */}
+      {/* South Wall Symmetrical Double Door with True 5 cm Inward-Recessed Cassettes & Satin Wood Lacquer (z = +5.0) */}
       <group
         position={[0, 0, 5.0]}
         rotation={[0, Math.PI, 0]}
@@ -939,159 +939,179 @@ export function RoomArchitecture({
         <mesh position={[-1.02, 1.37, 0.05]} castShadow receiveShadow>
           <boxGeometry args={[0.14, 2.74, 0.1]} />
           <meshStandardMaterial
-            color={TRIM_COLOR}
+            map={doorWoodTex}
+            color="#F2ECE0"
             roughnessMap={doorPlaster.rough}
             normalMap={doorPlaster.nor}
             normalScale={DOOR_NORMAL_SCALE}
-            roughness={0.8}
+            roughness={0.5}
+            envMapIntensity={0.24}
           />
         </mesh>
         <mesh position={[1.02, 1.37, 0.05]} castShadow receiveShadow>
           <boxGeometry args={[0.14, 2.74, 0.1]} />
           <meshStandardMaterial
-            color={TRIM_COLOR}
+            map={doorWoodTex}
+            color="#F2ECE0"
             roughnessMap={doorPlaster.rough}
             normalMap={doorPlaster.nor}
             normalScale={DOOR_NORMAL_SCALE}
-            roughness={0.8}
+            roughness={0.5}
+            envMapIntensity={0.24}
           />
         </mesh>
         <mesh position={[0, 2.66, 0.052]} castShadow receiveShadow>
           <boxGeometry args={[2.18, 0.14, 0.104]} />
           <meshStandardMaterial
-            color={TRIM_COLOR}
+            map={doorWoodTex}
+            color="#F2ECE0"
             roughnessMap={doorPlaster.rough}
             normalMap={doorPlaster.nor}
             normalScale={DOOR_NORMAL_SCALE}
-            roughness={0.8}
+            roughness={0.5}
+            envMapIntensity={0.24}
           />
         </mesh>
 
-        {/* Two Double-Door Leaves with True 3.8 cm Inward-Recessed Cassettes & Profiled Inner Moldings */}
+        {/* Two Double-Door Leaves with Deep 5.0 cm Inward-Recessed Cassettes & Profiled Wood-Lacquer Moldings */}
         {[-0.465, 0.465].map((dx) => (
           <group key={dx} position={[dx, 1.28, 0]}>
-            {/* Recessed Panel Backing Board (front face at z = 0.030) */}
-            <mesh position={[0, 0, 0.02]} receiveShadow>
-              <boxGeometry args={[0.91, 2.56, 0.02]} />
+            {/* Deep Recessed Cassette Ground Panel (front face at z = 0.018, 5.0 cm behind stiles) */}
+            <mesh position={[0, 0, 0.01]} receiveShadow>
+              <boxGeometry args={[0.91, 2.56, 0.016]} />
               <meshStandardMaterial
-                color={DOOR_RECESS_COLOR}
+                map={doorWoodTex}
+                color="#CFC5AF"
                 roughnessMap={doorPlaster.rough}
                 normalMap={doorPlaster.nor}
                 normalScale={DOOR_NORMAL_SCALE}
-                roughness={0.82}
+                roughness={0.56}
+                envMapIntensity={0.2}
               />
             </mesh>
 
-            {/* Raised Outer Stiles & Cross Rails (front face at z = 0.068 -> 3.8 cm proud of backing) */}
-            <mesh position={[-0.38, 0, 0.049]} castShadow receiveShadow>
-              <boxGeometry args={[0.15, 2.56, 0.038]} />
+            {/* Raised Outer Stiles & Cross Rails (front face at z = 0.068 -> 5.0 cm proud of recessed ground) */}
+            <mesh position={[-0.38, 0, 0.043]} castShadow receiveShadow>
+              <boxGeometry args={[0.15, 2.56, 0.05]} />
               <meshStandardMaterial
-                color={TRIM_COLOR}
+                map={doorWoodTex}
+                color="#EFE8D8"
                 roughnessMap={doorPlaster.rough}
                 normalMap={doorPlaster.nor}
                 normalScale={DOOR_NORMAL_SCALE}
-                roughness={0.78}
+                roughness={0.46}
+                envMapIntensity={0.26}
               />
             </mesh>
-            <mesh position={[0.38, 0, 0.049]} castShadow receiveShadow>
-              <boxGeometry args={[0.15, 2.56, 0.038]} />
+            <mesh position={[0.38, 0, 0.043]} castShadow receiveShadow>
+              <boxGeometry args={[0.15, 2.56, 0.05]} />
               <meshStandardMaterial
-                color={TRIM_COLOR}
+                map={doorWoodTex}
+                color="#EFE8D8"
                 roughnessMap={doorPlaster.rough}
                 normalMap={doorPlaster.nor}
                 normalScale={DOOR_NORMAL_SCALE}
-                roughness={0.78}
+                roughness={0.46}
+                envMapIntensity={0.26}
               />
             </mesh>
-            <mesh position={[0, 1.18, 0.049]} castShadow receiveShadow>
-              <boxGeometry args={[0.61, 0.2, 0.038]} />
+            <mesh position={[0, 1.18, 0.043]} castShadow receiveShadow>
+              <boxGeometry args={[0.61, 0.2, 0.05]} />
               <meshStandardMaterial
-                color={TRIM_COLOR}
+                map={doorWoodTex}
+                color="#EFE8D8"
                 roughnessMap={doorPlaster.rough}
                 normalMap={doorPlaster.nor}
                 normalScale={DOOR_NORMAL_SCALE}
-                roughness={0.78}
+                roughness={0.46}
+                envMapIntensity={0.26}
               />
             </mesh>
-            <mesh position={[0, -0.14, 0.049]} castShadow receiveShadow>
-              <boxGeometry args={[0.61, 0.22, 0.038]} />
+            <mesh position={[0, -0.14, 0.043]} castShadow receiveShadow>
+              <boxGeometry args={[0.61, 0.22, 0.05]} />
               <meshStandardMaterial
-                color={TRIM_COLOR}
+                map={doorWoodTex}
+                color="#EFE8D8"
                 roughnessMap={doorPlaster.rough}
                 normalMap={doorPlaster.nor}
                 normalScale={DOOR_NORMAL_SCALE}
-                roughness={0.78}
+                roughness={0.46}
+                envMapIntensity={0.26}
               />
             </mesh>
-            <mesh position={[0, -1.14, 0.049]} castShadow receiveShadow>
-              <boxGeometry args={[0.61, 0.28, 0.038]} />
+            <mesh position={[0, -1.14, 0.043]} castShadow receiveShadow>
+              <boxGeometry args={[0.61, 0.28, 0.05]} />
               <meshStandardMaterial
-                color={TRIM_COLOR}
+                map={doorWoodTex}
+                color="#EFE8D8"
                 roughnessMap={doorPlaster.rough}
                 normalMap={doorPlaster.nor}
                 normalScale={DOOR_NORMAL_SCALE}
-                roughness={0.78}
+                roughness={0.46}
+                envMapIntensity={0.26}
               />
             </mesh>
 
-            {/* Upper & Lower Inward-Recessed Cassettes with 2-Step Profiled Inner Moldings */}
+            {/* Upper & Lower Deep Inward-Recessed Cassettes with 2-Step Bolection Moldings & Satin-Gold Fillet */}
             {[
               { cy: 0.525, w: 0.61, h: 1.11 },
               { cy: -0.625, w: 0.61, h: 0.75 },
             ].map((panel) => {
-              const step1T = 0.026;
-              const step2T = 0.016;
+              const step1T = 0.028;
+              const step2T = 0.014;
               const innerW1 = panel.w - step1T;
               const innerH1 = panel.h - step1T;
               const innerW2 = panel.w - step1T * 2 - step2T;
               const innerH2 = panel.h - step1T * 2 - step2T;
               return (
                 <group key={panel.cy} position={[0, panel.cy, 0]}>
-                  {/* Outer Recessed Molding Step (front at z = 0.058, recessed 1.0 cm inside stiles) */}
-                  <mesh position={[0, innerH1 / 2, 0.044]} castShadow receiveShadow>
-                    <boxGeometry args={[panel.w, step1T, 0.028]} />
-                    <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+                  {/* Outer Recessed Bolection Molding Step (front at z = 0.052, recessed 1.6 cm inside stiles) */}
+                  <mesh position={[0, innerH1 / 2, 0.035]} castShadow receiveShadow>
+                    <boxGeometry args={[panel.w, step1T, 0.034]} />
+                    <meshStandardMaterial map={doorWoodTex} color="#E6DEC9" roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.5} envMapIntensity={0.24} />
                   </mesh>
-                  <mesh position={[0, -innerH1 / 2, 0.044]} castShadow receiveShadow>
-                    <boxGeometry args={[panel.w, step1T, 0.028]} />
-                    <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+                  <mesh position={[0, -innerH1 / 2, 0.035]} castShadow receiveShadow>
+                    <boxGeometry args={[panel.w, step1T, 0.034]} />
+                    <meshStandardMaterial map={doorWoodTex} color="#E6DEC9" roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.5} envMapIntensity={0.24} />
                   </mesh>
-                  <mesh position={[-innerW1 / 2, 0, 0.044]} castShadow receiveShadow>
-                    <boxGeometry args={[step1T, panel.h - step1T * 2, 0.028]} />
-                    <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+                  <mesh position={[-innerW1 / 2, 0, 0.035]} castShadow receiveShadow>
+                    <boxGeometry args={[step1T, panel.h - step1T * 2, 0.034]} />
+                    <meshStandardMaterial map={doorWoodTex} color="#E6DEC9" roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.5} envMapIntensity={0.24} />
                   </mesh>
-                  <mesh position={[innerW1 / 2, 0, 0.044]} castShadow receiveShadow>
-                    <boxGeometry args={[step1T, panel.h - step1T * 2, 0.028]} />
-                    <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
-                  </mesh>
-
-                  {/* Inner Recessed Molding Fillet (front at z = 0.046, recessed 2.2 cm inside stiles) */}
-                  <mesh position={[0, innerH2 / 2, 0.038]} castShadow receiveShadow>
-                    <boxGeometry args={[panel.w - step1T * 2, step2T, 0.016]} />
-                    <meshStandardMaterial color={DOOR_RECESS_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.82} />
-                  </mesh>
-                  <mesh position={[0, -innerH2 / 2, 0.038]} castShadow receiveShadow>
-                    <boxGeometry args={[panel.w - step1T * 2, step2T, 0.016]} />
-                    <meshStandardMaterial color={DOOR_RECESS_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.82} />
-                  </mesh>
-                  <mesh position={[-innerW2 / 2, 0, 0.038]} castShadow receiveShadow>
-                    <boxGeometry args={[step2T, panel.h - step1T * 2 - step2T * 2, 0.016]} />
-                    <meshStandardMaterial color={DOOR_RECESS_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.82} />
-                  </mesh>
-                  <mesh position={[innerW2 / 2, 0, 0.038]} castShadow receiveShadow>
-                    <boxGeometry args={[step2T, panel.h - step1T * 2 - step2T * 2, 0.016]} />
-                    <meshStandardMaterial color={DOOR_RECESS_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.82} />
+                  <mesh position={[innerW1 / 2, 0, 0.035]} castShadow receiveShadow>
+                    <boxGeometry args={[step1T, panel.h - step1T * 2, 0.034]} />
+                    <meshStandardMaterial map={doorWoodTex} color="#E6DEC9" roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.5} envMapIntensity={0.24} />
                   </mesh>
 
-                  {/* Deep Recessed Cassette Center Mirror (front at z = 0.038, 3.0 cm behind stiles) */}
-                  <mesh position={[0, 0, 0.033]} receiveShadow>
-                    <boxGeometry args={[panel.w - 0.14, panel.h - 0.14, 0.01]} />
+                  {/* Inner Satin-Gilt Shadow-Line Fillet (front at z = 0.036, recessed 3.2 cm inside stiles) */}
+                  <mesh position={[0, innerH2 / 2, 0.027]} castShadow receiveShadow>
+                    <boxGeometry args={[panel.w - step1T * 2, step2T, 0.018]} />
+                    <meshStandardMaterial color="#B89652" metalness={0.68} roughness={0.34} />
+                  </mesh>
+                  <mesh position={[0, -innerH2 / 2, 0.027]} castShadow receiveShadow>
+                    <boxGeometry args={[panel.w - step1T * 2, step2T, 0.018]} />
+                    <meshStandardMaterial color="#B89652" metalness={0.68} roughness={0.34} />
+                  </mesh>
+                  <mesh position={[-innerW2 / 2, 0, 0.027]} castShadow receiveShadow>
+                    <boxGeometry args={[step2T, panel.h - step1T * 2 - step2T * 2, 0.018]} />
+                    <meshStandardMaterial color="#B89652" metalness={0.68} roughness={0.34} />
+                  </mesh>
+                  <mesh position={[innerW2 / 2, 0, 0.027]} castShadow receiveShadow>
+                    <boxGeometry args={[step2T, panel.h - step1T * 2 - step2T * 2, 0.018]} />
+                    <meshStandardMaterial color="#B89652" metalness={0.68} roughness={0.34} />
+                  </mesh>
+
+                  {/* Raised Beveled Central Mirror Field (Spiegelfüllung at z = 0.030, 3.8 cm behind stiles with crisp shadow channel) */}
+                  <mesh position={[0, 0, 0.024]} castShadow receiveShadow>
+                    <boxGeometry args={[panel.w - 0.145, panel.h - 0.145, 0.012]} />
                     <meshStandardMaterial
-                      color="#E3DCCB"
+                      map={doorWoodTex}
+                      color="#E3DAC7"
                       roughnessMap={doorPlaster.rough}
                       normalMap={doorPlaster.nor}
                       normalScale={DOOR_NORMAL_SCALE}
-                      roughness={0.82}
+                      roughness={0.48}
+                      envMapIntensity={0.24}
                     />
                   </mesh>
                 </group>
@@ -1112,24 +1132,26 @@ export function RoomArchitecture({
 
         {/* Central Meeting Astragal Strip */}
         <mesh position={[0, 1.28, 0.072]} castShadow>
-          <boxGeometry args={[0.034, 2.56, 0.014]} />
+          <boxGeometry args={[0.034, 2.56, 0.016]} />
           <meshStandardMaterial
-            color={TRIM_COLOR}
+            map={doorWoodTex}
+            color="#EFE8D8"
             roughnessMap={doorPlaster.rough}
             normalMap={doorPlaster.nor}
             normalScale={DOOR_NORMAL_SCALE}
-            roughness={0.78}
+            roughness={0.46}
+            envMapIntensity={0.26}
           />
         </mesh>
 
         {/* Upper Fanlight Frame, Recessed Glass & Muntins */}
         <mesh position={[-1.02, 3.05, 0.048]} castShadow receiveShadow>
           <boxGeometry args={[0.14, 0.64, 0.096]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+          <meshStandardMaterial map={doorWoodTex} color="#F2ECE0" roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.5} envMapIntensity={0.24} />
         </mesh>
         <mesh position={[1.02, 3.05, 0.048]} castShadow receiveShadow>
           <boxGeometry args={[0.14, 0.64, 0.096]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+          <meshStandardMaterial map={doorWoodTex} color="#F2ECE0" roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.5} envMapIntensity={0.24} />
         </mesh>
         <mesh position={[0, 3.05, 0.022]}>
           <boxGeometry args={[1.9, 0.56, 0.014]} />
@@ -1138,17 +1160,19 @@ export function RoomArchitecture({
         {[-0.46, 0, 0.46].map((mx) => (
           <mesh key={mx} position={[mx, 3.05, 0.045]} castShadow>
             <boxGeometry args={[0.032, 0.56, 0.036]} />
-            <meshStandardMaterial color={TRIM_COLOR} roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.8} />
+            <meshStandardMaterial map={doorWoodTex} color="#F2ECE0" roughnessMap={doorPlaster.rough} normalMap={doorPlaster.nor} normalScale={DOOR_NORMAL_SCALE} roughness={0.5} envMapIntensity={0.24} />
           </mesh>
         ))}
         <mesh position={[0, 3.44, 0.09]} castShadow>
           <boxGeometry args={[2.38, 0.14, 0.18]} />
           <meshStandardMaterial
-            color={TRIM_COLOR}
+            map={doorWoodTex}
+            color="#F2ECE0"
             roughnessMap={doorPlaster.rough}
             normalMap={doorPlaster.nor}
             normalScale={DOOR_NORMAL_SCALE}
-            roughness={0.8}
+            roughness={0.5}
+            envMapIntensity={0.24}
           />
         </mesh>
       </group>
@@ -1172,13 +1196,24 @@ export function RoomArchitecture({
           document.body.style.cursor = 'auto';
         }}
       >
-        <mesh castShadow>
-          <boxGeometry args={[0.56, 0.3, 0.022]} />
-          <meshStandardMaterial color={GOLD_COLOR} metalness={0.8} roughness={0.28} />
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.56, 0.29, 0.022]} />
+          <meshStandardMaterial color={GOLD_COLOR} metalness={0.84} roughness={0.26} />
         </mesh>
+        {[
+          [-0.265, 0.13],
+          [0.265, 0.13],
+          [-0.265, -0.13],
+          [0.265, -0.13],
+        ].map(([sx, sy], idx) => (
+          <mesh key={idx} position={[sx, sy, 0.013]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.006, 0.006, 0.006, 16]} />
+            <meshStandardMaterial color="#DFBA66" metalness={0.88} roughness={0.2} />
+          </mesh>
+        ))}
         <mesh position={[0, 0, 0.013]}>
           <planeGeometry args={[0.52, 0.26]} />
-          <meshStandardMaterial map={southPlaqueTex} roughness={0.44} />
+          <meshStandardMaterial map={southPlaqueTex} roughness={0.42} />
         </mesh>
         {plaqueHovered && showMarkers && !hideLabels && (
           <Html

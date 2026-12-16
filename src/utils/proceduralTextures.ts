@@ -163,46 +163,67 @@ function drawSouthPlaque(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2
   const w = canvas.width;
   const h = canvas.height;
 
-  ctx.fillStyle = '#F4EFE4';
+  // Warm brushed alabaster-ivory museum plaque background
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  bgGrad.addColorStop(0, '#FAF7F0');
+  bgGrad.addColorStop(0.5, '#F5F0E4');
+  bgGrad.addColorStop(1, '#EFE8D8');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = '#B8965A';
+  // Crisp double classical brass borders with corner accents
+  ctx.strokeStyle = '#8A682D';
   ctx.lineWidth = 14;
-  ctx.strokeRect(48, 48, w - 96, h - 96);
-
-  ctx.lineWidth = 5;
-  ctx.strokeRect(76, 76, w - 152, h - 152);
-
-  ctx.fillStyle = '#8A6D38';
-  ctx.textAlign = 'center';
-  ctx.font = '700 50px Inter, sans-serif';
-  ctx.fillText('AUSSTELLUNGSHINWEIS', w / 2, 195);
+  ctx.strokeRect(46, 46, w - 92, h - 92);
 
   ctx.strokeStyle = '#C4A05A';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(74, 74, w - 148, h - 148);
+
+  const cornerInset = 74;
+  const corners = [
+    [cornerInset, cornerInset],
+    [w - cornerInset, cornerInset],
+    [cornerInset, h - cornerInset],
+    [w - cornerInset, h - cornerInset],
+  ];
+  ctx.fillStyle = '#9C7838';
+  for (const [cx, cy] of corners) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#7E5E28';
+  ctx.textAlign = 'center';
+  ctx.font = '700 48px Inter, sans-serif';
+  ctx.fillText('AUSSTELLUNGSHINWEIS', w / 2, 192);
+
+  ctx.strokeStyle = '#B8934A';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(w / 2 - 220, 240);
-  ctx.lineTo(w / 2 + 220, 240);
+  ctx.moveTo(w / 2 - 240, 236);
+  ctx.lineTo(w / 2 + 240, 236);
   ctx.stroke();
 
-  ctx.fillStyle = '#181B20';
-  ctx.font = '700 100px Georgia, serif';
-  ctx.fillText('Didaktische Rekonstruktion', w / 2, 375);
+  ctx.fillStyle = '#12151A';
+  ctx.font = '700 106px Georgia, serif';
+  ctx.fillText('Didaktische Rekonstruktion', w / 2, 376);
 
-  ctx.fillStyle = '#374752';
+  ctx.fillStyle = '#242C35';
   ctx.font = '500 50px Inter, sans-serif';
   wrapText(
     ctx,
     'Raumhülle, Wandgliederung und Kassettendecke wurden nach klassizistischen Vorbildern um 1790 rekonstruiert. Alle ausgestellten Kunstwerke sind historisch belegte Originale.',
     w / 2,
-    515,
-    w - 240,
-    72
+    514,
+    w - 260,
+    74
   );
 
-  ctx.fillStyle = '#8A6D38';
+  ctx.fillStyle = '#7E5E28';
   ctx.font = '600 40px Inter, sans-serif';
-  ctx.fillText('Anklicken für Leseposition und Weiterblick zur Kassettendecke', w / 2, 895);
+  ctx.fillText('Anklicken für Leseposition und Weiterblick zur Kassettendecke', w / 2, 892);
 }
 
 function drawQrBoard(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
@@ -492,6 +513,96 @@ function drawJacobSilkDamask(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
   drawFloralCluster(ctx, w * 0.5, h * 0.48, 0.95, 1);
 }
 
+function drawLacqueredDoorWood(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const grad = ctx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#E3DBC8');
+  grad.addColorStop(0.35, '#EAE2D1');
+  grad.addColorStop(0.7, '#E5DDD0');
+  grad.addColorStop(1, '#DFD6C3');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine vertical satin-lacquered timber pores & subtle brush strokes
+  for (let x = 0; x < w; x += 2) {
+    const wave = Math.sin(x * 0.045) * 0.5 + Math.cos(x * 0.13) * 0.5;
+    const alpha = 0.018 + Math.abs(wave) * 0.028;
+    ctx.fillStyle = wave > 0 ? `rgba(255, 252, 244, ${alpha})` : `rgba(116, 102, 80, ${alpha})`;
+    ctx.fillRect(x, 0, 1.5, h);
+  }
+
+  // Subtle organic timber cathedral grain ribbons beneath cream lacquer
+  for (let i = 0; i < 36; i += 1) {
+    const cx = ((i * 89 + 41) % w);
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(138, 122, 98, 0.055)' : 'rgba(255, 252, 245, 0.065)';
+    ctx.lineWidth = 1.2 + (i % 3) * 0.7;
+    ctx.beginPath();
+    ctx.moveTo(cx, 0);
+    for (let y = 0; y <= h; y += 64) {
+      const sway = Math.sin(y * 0.008 + i * 0.7) * (6 + (i % 5) * 2.5);
+      ctx.lineTo(cx + sway, y);
+    }
+    ctx.stroke();
+  }
+}
+
+function drawDarkWalnutWood(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const grad = ctx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#472B18');
+  grad.addColorStop(0.3, '#5C3820');
+  grad.addColorStop(0.65, '#4F301B');
+  grad.addColorStop(1, '#633E24');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Rich European walnut grain fibers & dark heartwood pores
+  for (let x = 0; x < w; x += 1) {
+    const n = Math.sin(x * 0.11) + Math.cos(x * 0.29) * 0.6;
+    ctx.fillStyle = n > 0 ? 'rgba(130, 82, 46, 0.14)' : 'rgba(28, 14, 6, 0.18)';
+    ctx.fillRect(x, 0, 1, h);
+  }
+
+  for (let i = 0; i < 42; i += 1) {
+    const base = (i * 37) % w;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(22, 10, 4, 0.34)' : 'rgba(148, 96, 56, 0.18)';
+    ctx.lineWidth = 1.1 + (i % 4) * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(base, 0);
+    for (let y = 0; y <= h; y += 24) {
+      ctx.lineTo(base + Math.sin(y * 0.02 + i) * 7, y);
+    }
+    ctx.stroke();
+  }
+}
+
+function drawChasedGiltBronze(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#CFA64C');
+  grad.addColorStop(0.45, '#E3BE66');
+  grad.addColorStop(0.75, '#D4AC52');
+  grad.addColorStop(1, '#C59A40');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine ormolu brushed & chased micro-sheen
+  for (let y = 0; y < h; y += 2) {
+    const s = Math.sin(y * 0.19) * 0.5 + 0.5;
+    ctx.fillStyle = s > 0.5 ? 'rgba(255, 242, 198, 0.11)' : 'rgba(122, 86, 22, 0.08)';
+    ctx.fillRect(0, y, w, 1);
+  }
+  for (let i = 0; i < 900; i += 1) {
+    const px = (i * 67 + (i % 13) * 19) % w;
+    const py = (i * 113 + (i % 11) * 17) % h;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 246, 212, 0.14)' : 'rgba(110, 76, 18, 0.12)';
+    ctx.fillRect(px, py, 2, 1);
+  }
+}
+
 function drawGenericArtworkFallback(
   canvas: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D,
@@ -523,6 +634,12 @@ export function getProceduralCanvasTexture(key: ArtworkFallbackKey): THREE.Canva
   let width = 1024;
   let height = 768;
   if (key === 'red-porphyry') {
+    width = 1024;
+    height = 1024;
+  } else if (key === 'lacquered-door-wood') {
+    width = 1024;
+    height = 1024;
+  } else if (key === 'dark-walnut-wood' || key === 'chased-gilt-bronze') {
     width = 512;
     height = 512;
   } else if (key === 'daylight-sky' || key === 'evening-sky') {
@@ -559,6 +676,15 @@ export function getProceduralCanvasTexture(key: ArtworkFallbackKey): THREE.Canva
       break;
     case 'red-porphyry':
       drawRedPorphyry(canvas, ctx);
+      break;
+    case 'lacquered-door-wood':
+      drawLacqueredDoorWood(canvas, ctx);
+      break;
+    case 'dark-walnut-wood':
+      drawDarkWalnutWood(canvas, ctx);
+      break;
+    case 'chased-gilt-bronze':
+      drawChasedGiltBronze(canvas, ctx);
       break;
     case 'daylight-sky':
       drawDaylightSky(canvas, ctx);
@@ -603,6 +729,9 @@ export function getProceduralCanvasTexture(key: ArtworkFallbackKey): THREE.Canva
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   texture.anisotropy = 16;
   texture.needsUpdate = true;
   canvasTextureCache.set(key, texture);

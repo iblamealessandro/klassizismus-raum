@@ -10,7 +10,7 @@ export const WALK_BOUNDS = {
 export const STELE_OBSTACLE = {
   x: 0,
   z: 0.55,
-  radius: 0.68,
+  radius: 0.74,
 } as const;
 
 export function isValidWalkPoint(x: number, z: number): boolean {

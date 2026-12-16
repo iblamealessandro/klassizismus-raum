@@ -14,18 +14,22 @@ import {
 } from 'postprocessing';
 import * as THREE from 'three';
 import { GodraysPass } from 'three-good-godrays';
+import type { GraphicsQuality } from '../../types/museum';
 
 interface MuseumPostProcessingProps {
   sunLight: THREE.DirectionalLight;
   isEvening: boolean;
+  graphicsQuality: GraphicsQuality;
 }
 
 export function MuseumPostProcessing({
   sunLight,
   isEvening,
+  graphicsQuality,
 }: MuseumPostProcessingProps) {
   const { gl, scene, camera, size, viewport } = useThree();
   const composerRef = useRef<EffectComposer | null>(null);
+  const n8aoPassRef = useRef<N8AOPostPass | null>(null);
   const godraysPassRef = useRef<GodraysPass | null>(null);
   const fallbackModeRef = useRef(false);
 
@@ -49,6 +53,7 @@ export function MuseumPostProcessing({
       n8aoPass.configuration.aoRadius = 0.72;
       n8aoPass.configuration.intensity = 2.05;
       n8aoPass.configuration.distanceFalloff = 0.85;
+      n8aoPass.enabled = graphicsQuality === 'high';
       composer.addPass(n8aoPass);
 
       const godraysPass = new GodraysPass(
@@ -64,7 +69,7 @@ export function MuseumPostProcessing({
           gammaCorrection: false,
         }
       );
-      godraysPass.enabled = !isEvening;
+      godraysPass.enabled = graphicsQuality === 'high' && !isEvening;
       composer.addPass(godraysPass);
 
       const bloomEffect = new BloomEffect({
@@ -98,6 +103,7 @@ export function MuseumPostProcessing({
       composer.addPass(effectPass);
 
       composerRef.current = composer;
+      n8aoPassRef.current = n8aoPass;
       godraysPassRef.current = godraysPass;
       fallbackModeRef.current = false;
     } catch {
@@ -108,6 +114,7 @@ export function MuseumPostProcessing({
         composer.dispose();
       }
       composerRef.current = null;
+      n8aoPassRef.current = null;
       godraysPassRef.current = null;
     }
 
@@ -116,21 +123,26 @@ export function MuseumPostProcessing({
         composerRef.current.dispose();
         composerRef.current = null;
       }
+      n8aoPassRef.current = null;
       godraysPassRef.current = null;
     };
   }, [camera, gl, scene, sunLight]);
 
   useEffect(() => {
-    if (godraysPassRef.current) {
-      godraysPassRef.current.enabled = !isEvening;
+    const isHigh = graphicsQuality === 'high';
+    if (n8aoPassRef.current) {
+      n8aoPassRef.current.enabled = isHigh;
     }
-  }, [isEvening]);
+    if (godraysPassRef.current) {
+      godraysPassRef.current.enabled = isHigh && !isEvening;
+    }
+  }, [graphicsQuality, isEvening]);
 
   useEffect(() => {
     if (composerRef.current) {
       composerRef.current.setSize(size.width, size.height);
     }
-  }, [size.height, size.width, viewport.dpr]);
+  }, [graphicsQuality, size.height, size.width, viewport.dpr]);
 
   useFrame((_, delta) => {
     gl.toneMappingExposure = 0.84;

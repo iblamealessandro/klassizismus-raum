@@ -6,15 +6,18 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Laptop,
   Map,
+  Monitor,
   QrCode,
   Sun,
 } from 'lucide-react';
-import type { LightingMode } from '../../types/museum';
+import type { GraphicsQuality, LightingMode } from '../../types/museum';
 
 interface TopBarProps {
   collapsed: boolean;
   lightingMode: LightingMode;
+  graphicsQuality: GraphicsQuality;
   highContrast: boolean;
   showMarkers: boolean;
   onToggleCollapse: () => void;
@@ -22,6 +25,7 @@ interface TopBarProps {
   onOpenFloorPlan: () => void;
   onOpenAnalogDigital: () => void;
   onToggleLighting: () => void;
+  onToggleGraphicsQuality: () => void;
   onToggleMarkers: () => void;
   onToggleHighContrast: () => void;
 }
@@ -29,6 +33,7 @@ interface TopBarProps {
 export function TopBar({
   collapsed,
   lightingMode,
+  graphicsQuality,
   highContrast,
   showMarkers,
   onToggleCollapse,
@@ -36,6 +41,7 @@ export function TopBar({
   onOpenFloorPlan,
   onOpenAnalogDigital,
   onToggleLighting,
+  onToggleGraphicsQuality,
   onToggleMarkers,
   onToggleHighContrast,
 }: TopBarProps) {
@@ -124,6 +130,28 @@ export function TopBar({
             <>
               <Flame className="h-4 w-4 text-[#F2B857]" />
               <span>Abendlicher Salon</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleGraphicsQuality}
+          aria-pressed={graphicsQuality === 'laptop'}
+          title="Grafikmodus zwischen Hoch und Laptop für ältere MacBooks und Beamer umschalten"
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold shadow-md backdrop-blur-md transition-colors cursor-pointer ${
+            graphicsQuality === 'laptop' ? activeBtn : baseBtn
+          }`}
+        >
+          {graphicsQuality === 'high' ? (
+            <>
+              <Monitor className="h-4 w-4 text-[#8A6D38]" />
+              <span>Grafik: Hoch</span>
+            </>
+          ) : (
+            <>
+              <Laptop className="h-4 w-4 text-[#F2B857]" />
+              <span>Grafik: Laptop</span>
             </>
           )}
         </button>
