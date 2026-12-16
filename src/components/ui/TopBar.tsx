@@ -25,7 +25,7 @@ interface TopBarProps {
   onOpenFloorPlan: () => void;
   onOpenAnalogDigital: () => void;
   onToggleLighting: () => void;
-  onToggleGraphicsQuality: () => void;
+  onSelectGraphicsQuality: (quality: GraphicsQuality) => void;
   onToggleMarkers: () => void;
   onToggleHighContrast: () => void;
 }
@@ -41,7 +41,7 @@ export function TopBar({
   onOpenFloorPlan,
   onOpenAnalogDigital,
   onToggleLighting,
-  onToggleGraphicsQuality,
+  onSelectGraphicsQuality,
   onToggleMarkers,
   onToggleHighContrast,
 }: TopBarProps) {
@@ -134,27 +134,69 @@ export function TopBar({
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={onToggleGraphicsQuality}
-          aria-pressed={graphicsQuality === 'laptop'}
-          title="Grafikmodus zwischen Hoch und Laptop für ältere MacBooks und Beamer umschalten"
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold shadow-md backdrop-blur-md transition-colors cursor-pointer ${
-            graphicsQuality === 'laptop' ? activeBtn : baseBtn
+        <div
+          role="group"
+          aria-label="Grafikmodus"
+          className={`inline-flex items-center rounded-xl border p-0.5 shadow-md backdrop-blur-md ${
+            highContrast
+              ? 'border-black bg-white text-black'
+              : 'border-[#B8965A]/45 bg-[#F7F4EE]/92 text-[#181B20]'
           }`}
         >
-          {graphicsQuality === 'high' ? (
-            <>
-              <Monitor className="h-4 w-4 text-[#8A6D38]" />
-              <span>Grafik: Hoch</span>
-            </>
-          ) : (
-            <>
-              <Laptop className="h-4 w-4 text-[#F2B857]" />
-              <span>Grafik: Laptop</span>
-            </>
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={() => onSelectGraphicsQuality('high')}
+            aria-pressed={graphicsQuality === 'high'}
+            title="Volle Museums-Optik mit Umgebungsverdeckung und Lichtstrahlen"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              graphicsQuality === 'high'
+                ? highContrast
+                  ? 'bg-black text-white'
+                  : 'bg-[#181B20] text-[#F7F4EE] shadow-sm'
+                : highContrast
+                  ? 'bg-white text-black hover:bg-amber-100'
+                  : 'text-[#252930] hover:bg-[#EDE7DC]'
+            }`}
+          >
+            <Monitor
+              className={`h-3.5 w-3.5 ${
+                graphicsQuality === 'high'
+                  ? highContrast
+                    ? 'text-white'
+                    : 'text-[#D9BC7A]'
+                  : 'text-[#8A6D38]'
+              }`}
+            />
+            <span>Hoch</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectGraphicsQuality('laptop')}
+            aria-pressed={graphicsQuality === 'laptop'}
+            title="Maximaler GPU-Sparmodus für Laptops, ältere MacBooks und Schul-PCs"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              graphicsQuality === 'laptop'
+                ? highContrast
+                  ? 'bg-black text-white'
+                  : 'bg-[#181B20] text-[#F7F4EE] shadow-sm'
+                : highContrast
+                  ? 'bg-white text-black hover:bg-amber-100'
+                  : 'text-[#252930] hover:bg-[#EDE7DC]'
+            }`}
+          >
+            <Laptop
+              className={`h-3.5 w-3.5 ${
+                graphicsQuality === 'laptop'
+                  ? highContrast
+                    ? 'text-white'
+                    : 'text-[#F2B857]'
+                  : 'text-[#8A6D38]'
+              }`}
+            />
+            <span>Laptop</span>
+          </button>
+        </div>
 
         <button
           type="button"

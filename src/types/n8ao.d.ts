@@ -11,6 +11,7 @@ declare module 'n8ao' {
     gammaCorrection: boolean;
     halfRes?: boolean;
     screenSpaceRadius?: boolean;
+    transparencyAware?: boolean;
     [key: string]: unknown;
   }
 

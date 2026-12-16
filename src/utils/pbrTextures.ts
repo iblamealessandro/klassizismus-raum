@@ -10,6 +10,20 @@ export interface PbrTextureSet {
 const textureLoader = new THREE.TextureLoader();
 const pbrCache = new Map<string, PbrTextureSet>();
 let monoMarbleCache: PbrTextureSet | null = null;
+const textureLoadListeners = new Set<() => void>();
+
+export function subscribeTextureLoads(cb: () => void): () => void {
+  textureLoadListeners.add(cb);
+  return () => {
+    textureLoadListeners.delete(cb);
+  };
+}
+
+function notifyTextureLoaded() {
+  for (const cb of textureLoadListeners) {
+    cb();
+  }
+}
 
 function configureTexture(
   tex: THREE.Texture,
@@ -54,19 +68,19 @@ export function usePbrTextureSet(
 
     const base = `/assets/textures/${slug}`;
     const diff = configureTexture(
-      textureLoader.load(`${base}/diff.jpg`),
+      textureLoader.load(`${base}/diff.jpg`, notifyTextureLoaded),
       repeatX,
       repeatY,
       true
     );
     const nor = configureTexture(
-      textureLoader.load(`${base}/nor_gl.jpg`),
+      textureLoader.load(`${base}/nor_gl.jpg`, notifyTextureLoaded),
       repeatX,
       repeatY,
       false
     );
     const rough = configureTexture(
-      textureLoader.load(`${base}/rough.jpg`),
+      textureLoader.load(`${base}/rough.jpg`, notifyTextureLoaded),
       repeatX,
       repeatY,
       false
@@ -92,15 +106,15 @@ export function useMonolithicMarblePbr(): PbrTextureSet {
 
     const base = '/assets/textures/marble_01';
     const diff = configureMonolithicMarbleTile(
-      textureLoader.load(`${base}/diff.jpg`),
+      textureLoader.load(`${base}/diff.jpg`, notifyTextureLoaded),
       true
     );
     const nor = configureMonolithicMarbleTile(
-      textureLoader.load(`${base}/nor_gl.jpg`),
+      textureLoader.load(`${base}/nor_gl.jpg`, notifyTextureLoaded),
       false
     );
     const rough = configureMonolithicMarbleTile(
-      textureLoader.load(`${base}/rough.jpg`),
+      textureLoader.load(`${base}/rough.jpg`, notifyTextureLoaded),
       false
     );
 

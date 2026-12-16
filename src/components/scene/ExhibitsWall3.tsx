@@ -1,13 +1,18 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Html } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type {
   ExhibitStation,
+  GraphicsQuality,
   LightingMode,
   MaterialSampleId,
   StationId,
 } from '../../types/museum';
+import {
+  mergeOwnedGeometries,
+  transformGeometry,
+} from '../../utils/mergeStaticMeshes';
 import { useMonolithicMarblePbr, usePbrTextureSet } from '../../utils/pbrTextures';
 import { getProceduralCanvasTexture } from '../../utils/proceduralTextures';
 import { FramedArtwork } from './FramedArtwork';
@@ -30,6 +35,7 @@ interface ExhibitsWall3Props {
   stations: ExhibitStation[];
   activeStationId: StationId | null;
   lightingMode: LightingMode;
+  graphicsQuality: GraphicsQuality;
   showMarkers: boolean;
   hideLabels: boolean;
   highContrast: boolean;
@@ -90,7 +96,6 @@ function createMidnightWedgwoodTexture(sourceTex: THREE.Texture): THREE.CanvasTe
         data[i + 1] = Math.round(g * (1 - t) + targetG * t);
         data[i + 2] = Math.round(b * (1 - t) + targetB * t);
       } else {
-        // Slightly warm matte white cameo reliefs so they never blow out
         data[i] = Math.round(r * 0.94);
         data[i + 1] = Math.round(g * 0.93);
         data[i + 2] = Math.round(b * 0.89);
@@ -111,37 +116,42 @@ function createMidnightWedgwoodTexture(sourceTex: THREE.Texture): THREE.CanvasTe
 function CandelabraPedestal({
   position,
   lightingMode,
+  graphicsQuality,
   onFocus,
   onSelectStation,
 }: {
   position: [number, number, number];
   lightingMode: LightingMode;
+  graphicsQuality: GraphicsQuality;
   onFocus: () => void;
   onSelectStation: () => void;
 }) {
   const marble = useMonolithicMarblePbr();
   const porphyryTex = useMemo(() => getProceduralCanvasTexture('red-porphyry'), []);
-  const lightRef = useRef<THREE.PointLight>(null);
   const isEvening = lightingMode === 'candlelight';
 
-  useFrame(({ clock }) => {
-    if (!lightRef.current) return;
-    if (!isEvening) {
-      lightRef.current.intensity = THREE.MathUtils.lerp(lightRef.current.intensity, 0.0, 0.12);
-      return;
-    }
-    const t = clock.getElapsedTime();
-    const target = 2.8 + Math.sin(t * 6.4) * 0.32;
-    lightRef.current.intensity = THREE.MathUtils.lerp(
-      lightRef.current.intensity,
-      target,
-      0.12
-    );
-  });
+  const { marbleGeo, brassGeo } = useMemo(() => {
+    const mGeo = mergeOwnedGeometries([
+      transformGeometry(new THREE.BoxGeometry(0.6, 0.08, 0.6), [0, 0.04, 0], [0, 0, 0], '#F2ECE1'),
+      transformGeometry(new THREE.BoxGeometry(0.52, 0.05, 0.52), [0, 0.105, 0], [0, 0, 0], '#ECE5D8'),
+      transformGeometry(new THREE.BoxGeometry(0.52, 0.07, 0.52), [0, 0.685, 0], [0, 0, 0], '#F4EFE6'),
+    ]);
+    const bGeo = mergeOwnedGeometries([
+      transformGeometry(new THREE.BoxGeometry(0.48, 0.02, 0.48), [0, 0.14, 0]),
+      transformGeometry(new THREE.BoxGeometry(0.48, 0.02, 0.48), [0, 0.64, 0]),
+    ]);
+    return { marbleGeo: mGeo, brassGeo: bGeo };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      marbleGeo.dispose();
+      brassGeo.dispose();
+    };
+  }, [brassGeo, marbleGeo]);
 
   return (
     <group position={position}>
-      {/* Centered Stepped Carrara Marble & Imperial Porphyry Pedestal (y = 0.00..0.7200) */}
       <group
         onClick={(e) => {
           e.stopPropagation();
@@ -149,29 +159,14 @@ function CandelabraPedestal({
           onFocus();
         }}
       >
-        <mesh position={[0, 0.04, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.6, 0.08, 0.6]} />
+        <mesh geometry={marbleGeo} castShadow receiveShadow>
           <meshStandardMaterial
-            color="#F2ECE1"
+            vertexColors
             map={marble.diff}
             normalMap={marble.nor}
             roughnessMap={marble.rough}
-            roughness={0.32}
+            roughness={0.31}
           />
-        </mesh>
-        <mesh position={[0, 0.105, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.52, 0.05, 0.52]} />
-          <meshStandardMaterial
-            color="#ECE5D8"
-            map={marble.diff}
-            normalMap={marble.nor}
-            roughnessMap={marble.rough}
-            roughness={0.32}
-          />
-        </mesh>
-        <mesh position={[0, 0.14, 0]} castShadow>
-          <boxGeometry args={[0.48, 0.02, 0.48]} />
-          <meshStandardMaterial color="#C8A252" metalness={0.86} roughness={0.24} />
         </mesh>
         <mesh position={[0, 0.39, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.44, 0.48, 0.44]} />
@@ -183,23 +178,11 @@ function CandelabraPedestal({
             metalness={0.05}
           />
         </mesh>
-        <mesh position={[0, 0.64, 0]} castShadow>
-          <boxGeometry args={[0.48, 0.02, 0.48]} />
+        <mesh geometry={brassGeo}>
           <meshStandardMaterial color="#C8A252" metalness={0.86} roughness={0.24} />
-        </mesh>
-        <mesh position={[0, 0.685, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.52, 0.07, 0.52]} />
-          <meshStandardMaterial
-            color="#F4EFE6"
-            map={marble.diff}
-            normalMap={marble.nor}
-            roughnessMap={marble.rough}
-            roughness={0.28}
-          />
         </mesh>
       </group>
 
-      {/* Sketchfab CC0 Gilt-Bronze Museum Candelabrum seated flush & centered at y = 0.7200 */}
       <NormalizedGltfModel
         url="/assets/models/sketchfab/classical-candelabrum.glb"
         position={[0, 0.72, 0]}
@@ -207,6 +190,7 @@ function CandelabraPedestal({
         targetMaxPlanarSpan={0.48}
         verticalAnchor="bottom"
         rotationY={-Math.PI / 2}
+        graphicsQuality={graphicsQuality}
         disableMeshRaycast
         fallback={
           <group position={[0, 0.12, 0]} scale={0.62}>
@@ -215,7 +199,7 @@ function CandelabraPedestal({
         }
       />
 
-      {/* Lightweight Hitbox on the 3D Candelabrum opening Station 6 */}
+      {/* Invisible Hitbox (0 draw calls) */}
       <mesh
         position={[0, 1.09, 0]}
         onClick={(e) => {
@@ -232,23 +216,25 @@ function CandelabraPedestal({
         }}
       >
         <boxGeometry args={[0.5, 0.76, 0.5]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial visible={false} />
       </mesh>
 
-      {/* Warm Evening Candlelight Glow above the Gilt-Bronze Candelabrum */}
-      <pointLight
-        ref={lightRef}
-        position={[0, 1.52, 0]}
-        color="#FFC470"
-        intensity={isEvening ? 2.8 : 0.0}
-        distance={5.5}
-        decay={1.8}
-      />
+      {graphicsQuality === 'high' && isEvening && (
+        <pointLight
+          position={[0, 1.52, 0]}
+          color="#FFC470"
+          intensity={2.8}
+          distance={5.5}
+          decay={1.8}
+          castShadow={false}
+        />
+      )}
     </group>
   );
 }
 
 function MaterialStationConsole({
+  graphicsQuality,
   showMarkers,
   hideLabels,
   highContrast,
@@ -256,6 +242,7 @@ function MaterialStationConsole({
   onSelectSample,
   onOpenAnalogDigital,
 }: {
+  graphicsQuality: GraphicsQuality;
   showMarkers: boolean;
   hideLabels: boolean;
   highContrast: boolean;
@@ -263,6 +250,7 @@ function MaterialStationConsole({
   onSelectSample: (id: MaterialSampleId) => void;
   onOpenAnalogDigital: () => void;
 }) {
+  const { invalidate } = useThree();
   const marble = useMonolithicMarblePbr();
   const finePlaster = usePbrTextureSet('plastered_wall_02', 6, 6);
   const qrTexture = useMemo(() => getProceduralCanvasTexture('qr-board'), []);
@@ -271,7 +259,7 @@ function MaterialStationConsole({
   const giltBronzeTex = useMemo(() => getProceduralCanvasTexture('chased-gilt-bronze'), []);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
 
-  const chamferedMarbleGeo = useMemo(() => {
+  const { chamferedMarbleGeo, walnutSampleGeo, giltSampleGeo, stuccoRosetteGeo } = useMemo(() => {
     const w = 0.11;
     const d = 0.095;
     const shape = new THREE.Shape();
@@ -316,8 +304,77 @@ function MaterialStationConsole({
       }
     }
     uvAttr.needsUpdate = true;
-    return geo;
+
+    // Sample 2 Left Carved Walnut Half (11 meshes -> 1 mesh)
+    const walnutParts: THREE.BufferGeometry[] = [
+      transformGeometry(new THREE.BoxGeometry(0.068, 0.02, 0.13), [-0.036, 0.035, 0]),
+      transformGeometry(new THREE.BoxGeometry(0.056, 0.015, 0.13), [-0.036, 0.052, 0]),
+      transformGeometry(new THREE.CylinderGeometry(0.022, 0.022, 0.13, 24), [-0.036, 0.067, 0], [Math.PI / 2, 0, 0]),
+      transformGeometry(new THREE.BoxGeometry(0.062, 0.014, 0.13), [-0.036, 0.082, 0]),
+    ];
+    for (const pz of SAMPLE_PEARL_ZS) {
+      walnutParts.push(
+        transformGeometry(new THREE.SphereGeometry(0.0055, 10, 10), [-0.064, 0.067, pz])
+      );
+    }
+
+    // Sample 2 Right Fire-Gilded Bronze Half (11 meshes -> 1 mesh)
+    const giltParts: THREE.BufferGeometry[] = [
+      transformGeometry(new THREE.BoxGeometry(0.068, 0.02, 0.13), [0.036, 0.035, 0]),
+      transformGeometry(new THREE.BoxGeometry(0.056, 0.015, 0.13), [0.036, 0.052, 0]),
+      transformGeometry(new THREE.CylinderGeometry(0.022, 0.022, 0.13, 24), [0.036, 0.067, 0], [Math.PI / 2, 0, 0]),
+      transformGeometry(new THREE.BoxGeometry(0.062, 0.014, 0.13), [0.036, 0.082, 0]),
+    ];
+    for (const pz of SAMPLE_PEARL_ZS) {
+      giltParts.push(
+        transformGeometry(new THREE.SphereGeometry(0.0055, 10, 10), [0.064, 0.067, pz])
+      );
+    }
+
+    // Sample 3 White Gypsum Stucco Rosette (32 meshes -> 1 mesh)
+    const stuccoParts: THREE.BufferGeometry[] = [
+      transformGeometry(new THREE.CylinderGeometry(0.076, 0.082, 0.016, 32), [0, 0.032, 0], [0, 0, 0], '#E8E1D4'),
+      transformGeometry(new THREE.TorusGeometry(0.074, 0.006, 12, 32), [0, 0.04, 0], [Math.PI / 2, 0, 0], '#F2ECE1'),
+      transformGeometry(new THREE.TorusGeometry(0.036, 0.0045, 12, 32), [0, 0.049, 0], [Math.PI / 2, 0, 0], '#EBE4D8'),
+      transformGeometry(new THREE.CylinderGeometry(0.011, 0.014, 0.012, 24), [0, 0.058, 0], [0, 0, 0], '#F5F0E6'),
+    ];
+    for (const ang of SAMPLE_ROSETTE_OUTER) {
+      stuccoParts.push(
+        transformGeometry(
+          new THREE.BoxGeometry(0.032, 0.009, 0.011),
+          [Math.cos(ang) * 0.052, 0.045, Math.sin(ang) * 0.052],
+          [0, -ang, 0],
+          '#F4EFE6'
+        )
+      );
+    }
+    for (const ang of SAMPLE_ROSETTE_INNER) {
+      stuccoParts.push(
+        transformGeometry(
+          new THREE.BoxGeometry(0.02, 0.008, 0.008),
+          [Math.cos(ang) * 0.022, 0.054, Math.sin(ang) * 0.022],
+          [0, -ang, 0],
+          '#F6F2EA'
+        )
+      );
+    }
+
+    return {
+      chamferedMarbleGeo: geo,
+      walnutSampleGeo: mergeOwnedGeometries(walnutParts),
+      giltSampleGeo: mergeOwnedGeometries(giltParts),
+      stuccoRosetteGeo: mergeOwnedGeometries(stuccoParts),
+    };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      chamferedMarbleGeo.dispose();
+      walnutSampleGeo.dispose();
+      giltSampleGeo.dispose();
+      stuccoRosetteGeo.dispose();
+    };
+  }, [chamferedMarbleGeo, giltSampleGeo, stuccoRosetteGeo, walnutSampleGeo]);
 
   const tweakPortlandVaseMaterial = useCallback((mesh: THREE.Mesh) => {
     const oldMat = mesh.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
@@ -333,10 +390,8 @@ function MaterialStationConsole({
     });
   }, []);
 
-  // Console sits on floor at [5.24, 0, 3.2], facing -X; tabletop height normalized to y = 0.88
   return (
     <group position={[5.24, 0, 3.2]} rotation={[0, -Math.PI / 2, 0]}>
-      {/* Poly Haven ClassicConsole_01: clicking table focuses view without opening ExhibitCardPanel */}
       <group
         onClick={(e) => {
           e.stopPropagation();
@@ -350,10 +405,11 @@ function MaterialStationConsole({
           targetHeight={0.88}
           targetMaxPlanarSpan={1.58}
           verticalAnchor="bottom"
+          graphicsQuality={graphicsQuality}
         />
       </group>
 
-      {/* Sample 1 (x = -0.52): Chamfered Carrara Marble Block on Dark Porphyry & Gilt-Bronze Base */}
+      {/* Sample 1 (x = -0.52): Chamfered Carrara Marble Block */}
       <group
         position={[-0.52, 0.8805, 0.0]}
         onClick={(e) => {
@@ -364,13 +420,15 @@ function MaterialStationConsole({
           e.stopPropagation();
           setHoveredItem('Carrara-Marmor');
           document.body.style.cursor = 'pointer';
+          invalidate();
         }}
         onPointerOut={() => {
           setHoveredItem(null);
           document.body.style.cursor = 'auto';
+          invalidate();
         }}
       >
-        <mesh position={[0, 0.011, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.011, 0]} receiveShadow>
           <boxGeometry args={[0.2, 0.022, 0.18]} />
           <meshStandardMaterial
             map={porphyryTex}
@@ -380,12 +438,11 @@ function MaterialStationConsole({
             metalness={0.05}
           />
         </mesh>
-        <mesh position={[0, 0.023, 0]} castShadow>
+        <mesh position={[0, 0.023, 0]}>
           <boxGeometry args={[0.204, 0.004, 0.184]} />
           <meshStandardMaterial color="#D4AE56" metalness={0.88} roughness={0.22} />
         </mesh>
-        {/* Rough-sawn lower edge of the Carrara sample */}
-        <mesh position={[0, 0.033, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.033, 0]} receiveShadow>
           <boxGeometry args={[0.136, 0.016, 0.12]} />
           <meshStandardMaterial
             color="#E5DFD3"
@@ -396,8 +453,7 @@ function MaterialStationConsole({
             roughness={0.76}
           />
         </mesh>
-        {/* Polished beveled Carrara marble upper block */}
-        <mesh position={[0, 0.053, 0]} geometry={chamferedMarbleGeo} castShadow receiveShadow>
+        <mesh position={[0, 0.053, 0]} geometry={chamferedMarbleGeo} receiveShadow>
           <meshStandardMaterial
             color="#F5F1E9"
             map={marble.diff}
@@ -422,7 +478,7 @@ function MaterialStationConsole({
         )}
       </group>
 
-      {/* Sample 2 (x = -0.26): Carved Dark Walnut Wood & Fire-Gilded Bronze Molding */}
+      {/* Sample 2 (x = -0.26): Carved Dark Walnut Wood & Fire-Gilded Bronze */}
       <group
         position={[-0.26, 0.8805, 0.0]}
         onClick={(e) => {
@@ -433,13 +489,15 @@ function MaterialStationConsole({
           e.stopPropagation();
           setHoveredItem('Vergoldetes Nussbaumholz');
           document.body.style.cursor = 'pointer';
+          invalidate();
         }}
         onPointerOut={() => {
           setHoveredItem(null);
           document.body.style.cursor = 'auto';
+          invalidate();
         }}
       >
-        <mesh position={[0, 0.011, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.011, 0]} receiveShadow>
           <boxGeometry args={[0.2, 0.022, 0.18]} />
           <meshStandardMaterial
             map={porphyryTex}
@@ -449,67 +507,31 @@ function MaterialStationConsole({
             metalness={0.05}
           />
         </mesh>
-        <mesh position={[0, 0.023, 0]} castShadow>
+        <mesh position={[0, 0.023, 0]}>
           <boxGeometry args={[0.204, 0.004, 0.184]} />
           <meshStandardMaterial color="#D4AE56" metalness={0.88} roughness={0.22} />
         </mesh>
-        {/* Left Carved Walnut Half: textured dark walnut wood PBR */}
-        <group position={[-0.036, 0.025, 0]}>
-          <mesh position={[0, 0.01, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.068, 0.02, 0.13]} />
-            <meshStandardMaterial map={walnutTex} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} roughness={0.5} />
-          </mesh>
-          <mesh position={[0, 0.027, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.056, 0.015, 0.13]} />
-            <meshStandardMaterial map={walnutTex} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} roughness={0.52} />
-          </mesh>
-          <mesh position={[0, 0.042, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.022, 0.022, 0.13, 64]} />
-            <meshStandardMaterial map={walnutTex} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} roughness={0.48} />
-          </mesh>
-          <mesh position={[0, 0.057, 0]} castShadow>
-            <boxGeometry args={[0.062, 0.014, 0.13]} />
-            <meshStandardMaterial map={walnutTex} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} roughness={0.5} />
-          </mesh>
-          {SAMPLE_PEARL_ZS.map((pz) => (
-            <mesh key={`pw-${pz}`} position={[-0.028, 0.042, pz]}>
-              <sphereGeometry args={[0.0055, 16, 16]} />
-              <meshStandardMaterial map={walnutTex} roughness={0.5} />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Center Chalk-Gesso & Red Bolus Preparation Strip */}
-        <mesh position={[0, 0.053, 0]} castShadow>
+        <mesh geometry={walnutSampleGeo} receiveShadow>
+          <meshStandardMaterial
+            map={walnutTex}
+            normalMap={finePlaster.nor}
+            normalScale={SAMPLE_GOLD_NORMAL}
+            roughness={0.5}
+          />
+        </mesh>
+        <mesh position={[0, 0.053, 0]}>
           <boxGeometry args={[0.008, 0.056, 0.13]} />
           <meshStandardMaterial map={porphyryTex} roughness={0.42} />
         </mesh>
-
-        {/* Right Fire-Gilded Bronze & Burnished Leaf-Gold Half */}
-        <group position={[0.036, 0.025, 0]}>
-          <mesh position={[0, 0.01, 0]} castShadow>
-            <boxGeometry args={[0.068, 0.02, 0.13]} />
-            <meshStandardMaterial map={giltBronzeTex} metalness={0.88} roughness={0.21} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} />
-          </mesh>
-          <mesh position={[0, 0.027, 0]} castShadow>
-            <boxGeometry args={[0.056, 0.015, 0.13]} />
-            <meshStandardMaterial map={giltBronzeTex} metalness={0.86} roughness={0.23} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} />
-          </mesh>
-          <mesh position={[0, 0.042, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.022, 0.022, 0.13, 64]} />
-            <meshStandardMaterial map={giltBronzeTex} metalness={0.9} roughness={0.19} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} />
-          </mesh>
-          <mesh position={[0, 0.057, 0]} castShadow>
-            <boxGeometry args={[0.062, 0.014, 0.13]} />
-            <meshStandardMaterial map={giltBronzeTex} metalness={0.88} roughness={0.2} normalMap={finePlaster.nor} normalScale={SAMPLE_GOLD_NORMAL} />
-          </mesh>
-          {SAMPLE_PEARL_ZS.map((pz) => (
-            <mesh key={`pg-${pz}`} position={[0.028, 0.042, pz]}>
-              <sphereGeometry args={[0.0055, 16, 16]} />
-              <meshStandardMaterial map={giltBronzeTex} metalness={0.9} roughness={0.18} />
-            </mesh>
-          ))}
-        </group>
+        <mesh geometry={giltSampleGeo}>
+          <meshStandardMaterial
+            map={giltBronzeTex}
+            metalness={0.88}
+            roughness={0.21}
+            normalMap={finePlaster.nor}
+            normalScale={SAMPLE_GOLD_NORMAL}
+          />
+        </mesh>
 
         {hoveredItem === 'Vergoldetes Nussbaumholz' && (
           <Html
@@ -526,7 +548,7 @@ function MaterialStationConsole({
         )}
       </group>
 
-      {/* Sample 4 (x = 0.00 -> exact z = +3.2 beneath painting): Real 3D Scan of the Portland Vase */}
+      {/* Sample 4 (x = 0.00): Portland Vase */}
       <group
         position={[0.0, 0.8805, 0.0]}
         onClick={(e) => {
@@ -538,13 +560,15 @@ function MaterialStationConsole({
           e.stopPropagation();
           setHoveredItem('Portland-Vase');
           document.body.style.cursor = 'pointer';
+          invalidate();
         }}
         onPointerOut={() => {
           setHoveredItem(null);
           document.body.style.cursor = 'auto';
+          invalidate();
         }}
       >
-        <mesh position={[0, 0.011, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.011, 0]} receiveShadow>
           <boxGeometry args={[0.2, 0.022, 0.18]} />
           <meshStandardMaterial
             map={porphyryTex}
@@ -554,7 +578,7 @@ function MaterialStationConsole({
             metalness={0.05}
           />
         </mesh>
-        <mesh position={[0, 0.023, 0]} castShadow>
+        <mesh position={[0, 0.023, 0]}>
           <boxGeometry args={[0.204, 0.004, 0.184]} />
           <meshStandardMaterial color="#D4AE56" metalness={0.88} roughness={0.22} />
         </mesh>
@@ -564,6 +588,7 @@ function MaterialStationConsole({
           targetHeight={0.26}
           targetMaxPlanarSpan={0.18}
           verticalAnchor="bottom"
+          graphicsQuality={graphicsQuality}
           materialTweaks={tweakPortlandVaseMaterial}
           fallback={
             <NormalizedGltfModel
@@ -571,6 +596,7 @@ function MaterialStationConsole({
               position={[0, 0.025, 0]}
               targetHeight={0.26}
               verticalAnchor="bottom"
+              graphicsQuality={graphicsQuality}
             />
           }
         />
@@ -589,7 +615,7 @@ function MaterialStationConsole({
         )}
       </group>
 
-      {/* Sample 3 (x = +0.26): 64-Segment Multi-Tiered White Gypsum Stucco Rosette Relief */}
+      {/* Sample 3 (x = +0.26): Merged Stucco Rosette Relief */}
       <group
         position={[0.26, 0.8805, 0.0]}
         onClick={(e) => {
@@ -600,13 +626,15 @@ function MaterialStationConsole({
           e.stopPropagation();
           setHoveredItem('Stuck-Rosette');
           document.body.style.cursor = 'pointer';
+          invalidate();
         }}
         onPointerOut={() => {
           setHoveredItem(null);
           document.body.style.cursor = 'auto';
+          invalidate();
         }}
       >
-        <mesh position={[0, 0.011, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.011, 0]} receiveShadow>
           <boxGeometry args={[0.2, 0.022, 0.18]} />
           <meshStandardMaterial
             map={porphyryTex}
@@ -616,84 +644,17 @@ function MaterialStationConsole({
             metalness={0.05}
           />
         </mesh>
-        <mesh position={[0, 0.023, 0]} castShadow>
+        <mesh position={[0, 0.023, 0]}>
           <boxGeometry args={[0.204, 0.004, 0.184]} />
           <meshStandardMaterial color="#D4AE56" metalness={0.88} roughness={0.22} />
         </mesh>
-        {/* Stepped White Stucco Medallion Disk (64 segments) */}
-        <mesh position={[0, 0.032, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.076, 0.082, 0.016, 64]} />
+        <mesh geometry={stuccoRosetteGeo} receiveShadow>
           <meshStandardMaterial
-            color="#E8E1D4"
+            vertexColors
             normalMap={finePlaster.nor}
             normalScale={SAMPLE_STUCCO_NORMAL}
             roughnessMap={finePlaster.rough}
-            roughness={0.84}
-          />
-        </mesh>
-        {/* Outer Molded Stucco Rim Ring (64 segments) */}
-        <mesh position={[0, 0.04, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <torusGeometry args={[0.074, 0.006, 20, 64]} />
-          <meshStandardMaterial
-            color="#F2ECE1"
-            normalMap={finePlaster.nor}
-            normalScale={SAMPLE_STUCCO_NORMAL}
-            roughnessMap={finePlaster.rough}
-            roughness={0.8}
-          />
-        </mesh>
-        {/* 16 Sculpted Radial Acanthus Petals in White Gypsum */}
-        {SAMPLE_ROSETTE_OUTER.map((ang) => (
-          <mesh
-            key={`sro-${ang}`}
-            position={[Math.cos(ang) * 0.052, 0.045, Math.sin(ang) * 0.052]}
-            rotation={[0, -ang, 0]}
-            castShadow
-          >
-            <boxGeometry args={[0.032, 0.009, 0.011]} />
-            <meshStandardMaterial
-              color="#F4EFE6"
-              normalMap={finePlaster.nor}
-              normalScale={SAMPLE_STUCCO_NORMAL}
-              roughness={0.82}
-            />
-          </mesh>
-        ))}
-        {/* Inner Stucco Ring (64 segments) */}
-        <mesh position={[0, 0.049, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <torusGeometry args={[0.036, 0.0045, 20, 64]} />
-          <meshStandardMaterial
-            color="#EBE4D8"
-            normalMap={finePlaster.nor}
-            normalScale={SAMPLE_STUCCO_NORMAL}
             roughness={0.82}
-          />
-        </mesh>
-        {/* 12 Inner Blossom Petals in White Gypsum */}
-        {SAMPLE_ROSETTE_INNER.map((ang) => (
-          <mesh
-            key={`sri-${ang}`}
-            position={[Math.cos(ang) * 0.022, 0.054, Math.sin(ang) * 0.022]}
-            rotation={[0, -ang, 0]}
-            castShadow
-          >
-            <boxGeometry args={[0.02, 0.008, 0.008]} />
-            <meshStandardMaterial
-              color="#F6F2EA"
-              normalMap={finePlaster.nor}
-              normalScale={SAMPLE_STUCCO_NORMAL}
-              roughness={0.8}
-            />
-          </mesh>
-        ))}
-        {/* Turned Central Stucco Button (64 segments) */}
-        <mesh position={[0, 0.058, 0]} castShadow>
-          <cylinderGeometry args={[0.011, 0.014, 0.012, 64]} />
-          <meshStandardMaterial
-            color="#F5F0E6"
-            normalMap={finePlaster.nor}
-            normalScale={SAMPLE_STUCCO_NORMAL}
-            roughness={0.78}
           />
         </mesh>
         {hoveredItem === 'Stuck-Rosette' && (
@@ -711,7 +672,7 @@ function MaterialStationConsole({
         )}
       </group>
 
-      {/* Symmetrical Straight Dark Porphyry & Brushed Gilt-Bronze QR Stand (x = +0.52) */}
+      {/* QR Stand (x = +0.52) */}
       <group
         position={[0.52, 0.8805, 0.0]}
         rotation={[0, 0, 0]}
@@ -723,13 +684,15 @@ function MaterialStationConsole({
           e.stopPropagation();
           setHoveredItem('QR-Tafel');
           document.body.style.cursor = 'pointer';
+          invalidate();
         }}
         onPointerOut={() => {
           setHoveredItem(null);
           document.body.style.cursor = 'auto';
+          invalidate();
         }}
       >
-        <mesh position={[0, 0.011, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.011, 0]} receiveShadow>
           <boxGeometry args={[0.18, 0.022, 0.14]} />
           <meshStandardMaterial
             map={porphyryTex}
@@ -739,12 +702,12 @@ function MaterialStationConsole({
             metalness={0.05}
           />
         </mesh>
-        <mesh position={[0, 0.023, 0]} castShadow>
+        <mesh position={[0, 0.023, 0]}>
           <boxGeometry args={[0.184, 0.004, 0.144]} />
           <meshStandardMaterial map={giltBronzeTex} metalness={0.88} roughness={0.22} />
         </mesh>
         <group position={[0, 0.115, 0]} rotation={[-0.28, 0, 0]}>
-          <mesh castShadow>
+          <mesh>
             <boxGeometry args={[0.19, 0.19, 0.015]} />
             <meshStandardMaterial map={giltBronzeTex} metalness={0.86} roughness={0.24} />
           </mesh>
@@ -768,7 +731,6 @@ function MaterialStationConsole({
         )}
       </group>
 
-      {/* Discreet Toggleable Hint Badge for the 4 Material Samples (centered at z = +3.2) */}
       <InteractiveHintBadge
         position={[0, 0.72, 0.34]}
         label="Materialproben anklicken"
@@ -784,6 +746,7 @@ export function ExhibitsWall3({
   stations,
   activeStationId,
   lightingMode,
+  graphicsQuality,
   showMarkers,
   hideLabels,
   highContrast,
@@ -796,6 +759,27 @@ export function ExhibitsWall3({
   const jacob = stations.find((s) => s.id === 'jacob-armstuhl')!;
   const valadier = stations.find((s) => s.id === 'valadier-kandelaber')!;
   const wedgwood = stations.find((s) => s.id === 'wedgwood-portland')!;
+
+  const { podiumMarbleGeo, podiumBrassGeo } = useMemo(() => {
+    const mGeo = mergeOwnedGeometries([
+      transformGeometry(new THREE.BoxGeometry(1.14, 0.055, 1.14), [0, 0.0275, 0], [0, 0, 0], '#F2ECE1'),
+      transformGeometry(new THREE.BoxGeometry(1.06, 0.03, 1.06), [0, 0.07, 0], [0, 0, 0], '#EDE6D8'),
+      transformGeometry(new THREE.BoxGeometry(0.98, 0.08, 0.98), [0, 0.125, 0], [0, 0, 0], '#E6DFD0'),
+      transformGeometry(new THREE.BoxGeometry(1.08, 0.045, 1.08), [0, 0.1875, 0], [0, 0, 0], '#F4EFE5'),
+    ]);
+    const bGeo = mergeOwnedGeometries([
+      transformGeometry(new THREE.BoxGeometry(1.0, 0.018, 1.0), [0, 0.125, 0]),
+      transformGeometry(new THREE.BoxGeometry(1.0, 0.02, 1.0), [0, 0.22, 0]),
+    ]);
+    return { podiumMarbleGeo: mGeo, podiumBrassGeo: bGeo };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      podiumMarbleGeo.dispose();
+      podiumBrassGeo.dispose();
+    };
+  }, [podiumBrassGeo, podiumMarbleGeo]);
 
   return (
     <group>
@@ -813,7 +797,6 @@ export function ExhibitsWall3({
       />
 
       <group position={[5.08, 0, -3.2]}>
-        {/* Multi-Tiered Profiled Carrara Marble & Gilt-Brass Display Podium (y = 0..0.23) */}
         <group
           onClick={(e) => {
             e.stopPropagation();
@@ -821,57 +804,20 @@ export function ExhibitsWall3({
             onFocusPoint([1.9, 1.65, -3.2], [5.08, 0.85, -3.2], 50);
           }}
         >
-          <mesh position={[0, 0.0275, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.14, 0.055, 1.14]} />
+          <mesh geometry={podiumMarbleGeo} castShadow receiveShadow>
             <meshStandardMaterial
-              color="#F2ECE1"
-              map={marble.diff}
-              normalMap={marble.nor}
-              roughnessMap={marble.rough}
-              roughness={0.36}
-            />
-          </mesh>
-          <mesh position={[0, 0.07, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.06, 0.03, 1.06]} />
-            <meshStandardMaterial
-              color="#EDE6D8"
+              vertexColors
               map={marble.diff}
               normalMap={marble.nor}
               roughnessMap={marble.rough}
               roughness={0.34}
             />
           </mesh>
-          <mesh position={[0, 0.125, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.98, 0.08, 0.98]} />
-            <meshStandardMaterial
-              color="#E6DFD0"
-              map={marble.diff}
-              normalMap={marble.nor}
-              roughnessMap={marble.rough}
-              roughness={0.36}
-            />
-          </mesh>
-          <mesh position={[0, 0.125, 0]} castShadow>
-            <boxGeometry args={[1.0, 0.018, 1.0]} />
-            <meshStandardMaterial color="#C4A05A" metalness={0.84} roughness={0.26} />
-          </mesh>
-          <mesh position={[0, 0.1875, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.08, 0.045, 1.08]} />
-            <meshStandardMaterial
-              color="#F4EFE5"
-              map={marble.diff}
-              normalMap={marble.nor}
-              roughnessMap={marble.rough}
-              roughness={0.3}
-            />
-          </mesh>
-          <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.0, 0.02, 1.0]} />
-            <meshStandardMaterial color="#C4A05A" metalness={0.8} roughness={0.28} />
+          <mesh geometry={podiumBrassGeo}>
+            <meshStandardMaterial color="#C4A05A" metalness={0.82} roughness={0.27} />
           </mesh>
         </group>
 
-        {/* Custom 3D Georges Jacob Fauteuil seated flush at y = 0.23 facing straight -X */}
         <NormalizedGltfModel
           url="/assets/models/custom/armchair-jacob.glb"
           position={[0, 0.23, 0]}
@@ -879,6 +825,7 @@ export function ExhibitsWall3({
           targetHeight={0.95}
           targetMaxPlanarSpan={0.76}
           verticalAnchor="bottom"
+          graphicsQuality={graphicsQuality}
           disableMeshRaycast
           fallback={
             <GeorgesJacobArmchairReplica
@@ -887,6 +834,7 @@ export function ExhibitsWall3({
             />
           }
         />
+        {/* Invisible Hitbox (0 draw calls) */}
         <mesh
           position={[0, 0.705, 0]}
           onClick={(e) => {
@@ -903,7 +851,7 @@ export function ExhibitsWall3({
           }}
         >
           <boxGeometry args={[0.76, 0.96, 0.74]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          <meshBasicMaterial visible={false} />
         </mesh>
       </group>
 
@@ -917,7 +865,7 @@ export function ExhibitsWall3({
         onSelect={() => onSelectStation(jacob.id)}
       />
 
-      {/* Station 6 (z = 0.0): Luigi Valadier Framed Met Photo + Single Centered Classical Bronze Candelabrum */}
+      {/* Station 6 (z = 0.0): Luigi Valadier Candelabrum */}
       <FramedArtwork
         position={[6.0, 2.36, 0.0]}
         rotationY={-Math.PI / 2}
@@ -932,6 +880,7 @@ export function ExhibitsWall3({
       <CandelabraPedestal
         position={[5.25, 0, 0.0]}
         lightingMode={lightingMode}
+        graphicsQuality={graphicsQuality}
         onFocus={() => onFocusPoint([1.9, 1.65, 0.0], [5.25, 1.15, 0.0], 50)}
         onSelectStation={() => onSelectStation(valadier.id)}
       />
@@ -958,6 +907,7 @@ export function ExhibitsWall3({
         onClick={() => onSelectStation(wedgwood.id)}
       />
       <MaterialStationConsole
+        graphicsQuality={graphicsQuality}
         showMarkers={showMarkers}
         hideLabels={hideLabels}
         highContrast={highContrast}

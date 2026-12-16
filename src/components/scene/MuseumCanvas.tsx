@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import type {
@@ -15,6 +15,7 @@ import { ExhibitsWall2 } from './ExhibitsWall2';
 import { ExhibitsWall3 } from './ExhibitsWall3';
 import { LightingRig } from './LightingRig';
 import { MuseumPostProcessing } from './MuseumPostProcessing';
+import { RendererMetricsProbe } from './RendererMetricsProbe';
 import { RoomArchitecture } from './RoomArchitecture';
 import { ScenePrewarmer } from './ScenePrewarmer';
 import { StationHotspot } from './StationHotspot';
@@ -70,6 +71,7 @@ export function MuseumCanvas({
   const station9 = stations.find((s) => s.id === 'kassettendecke')!;
   const hideLabels = isIntroActive || isModalOpen;
   const isEvening = lightingMode === 'candlelight';
+  const isHigh = graphicsQuality === 'high';
 
   const [walkTarget, setWalkTarget] = useState<[number, number, number] | null>(null);
   const [walkLookTarget, setWalkLookTarget] = useState<[number, number, number] | null>(null);
@@ -87,13 +89,13 @@ export function MuseumCanvas({
     []
   );
 
-  // Shadow-casting Sun DirectionalLight outside South Casement Windows for GodraysPass
+  // Single shadow-casting DirectionalLight (statically baked 1x, never per-frame)
   const sunLight = useMemo(() => {
     const light = new THREE.DirectionalLight('#FFF1D4', 3.0);
     light.position.set(5.6, 4.7, 10.2);
     light.target.position.set(0.2, 0.6, -2.2);
     light.castShadow = true;
-    light.shadow.autoUpdate = true;
+    light.shadow.autoUpdate = false;
     light.shadow.mapSize.set(2048, 2048);
     light.shadow.camera.left = -9;
     light.shadow.camera.right = 9;
@@ -109,17 +111,61 @@ export function MuseumCanvas({
     return light;
   }, []);
 
+  useLayoutEffect(() => {
+    const mapSize = isHigh ? 2048 : 1024;
+    if (sunLight.shadow.map && sunLight.shadow.map.width !== mapSize) {
+      sunLight.shadow.map.dispose();
+      sunLight.shadow.map = null;
+    }
+    sunLight.shadow.mapSize.set(mapSize, mapSize);
+    sunLight.shadow.autoUpdate = false;
+
+    if (isEvening) {
+      sunLight.position.set(0.35, 4.55, 0.85);
+      sunLight.target.position.set(0, 0, 0.25);
+      sunLight.color.set('#FFD194');
+      sunLight.intensity = isHigh ? 0.85 : 1.1;
+      sunLight.shadow.camera.left = -7.5;
+      sunLight.shadow.camera.right = 7.5;
+      sunLight.shadow.camera.top = 6.5;
+      sunLight.shadow.camera.bottom = -6.5;
+      sunLight.shadow.camera.near = 0.5;
+      sunLight.shadow.camera.far = 8;
+      sunLight.shadow.bias = -0.0005;
+      sunLight.shadow.normalBias = 0.02;
+    } else {
+      sunLight.position.set(5.6, 4.7, 10.2);
+      sunLight.target.position.set(0.2, 0.6, -2.2);
+      sunLight.color.set('#FFF1D4');
+      sunLight.intensity = isHigh ? 3.0 : 2.7;
+      sunLight.shadow.camera.left = -9;
+      sunLight.shadow.camera.right = 9;
+      sunLight.shadow.camera.top = 7;
+      sunLight.shadow.camera.bottom = -3;
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 26;
+      sunLight.shadow.bias = -0.0004;
+      sunLight.shadow.normalBias = 0.018;
+    }
+
+    sunLight.shadow.camera.updateProjectionMatrix();
+    sunLight.updateMatrixWorld();
+    sunLight.target.updateMatrixWorld();
+    sunLight.shadow.needsUpdate = true;
+  }, [isEvening, isHigh, sunLight]);
+
   return (
     <div className="fixed inset-0 h-full w-full bg-[#181B20]">
       <Canvas
-        shadows="percentage"
-        dpr={graphicsQuality === 'high' ? [1, 1.5] : 1}
+        frameloop="demand"
+        shadows="soft"
+        dpr={isHigh ? [1, 1.5] : 0.85}
         camera={{ fov: 55, near: 0.1, far: 50, position: [0, 1.65, 3.2] }}
         gl={{
           antialias: false,
           powerPreference: 'high-performance',
-          toneMapping: THREE.NoToneMapping,
-          toneMappingExposure: 0.84,
+          toneMapping: isHigh ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping,
+          toneMappingExposure: isHigh ? 0.84 : 0.92,
         }}
       >
         <color
@@ -130,10 +176,14 @@ export function MuseumCanvas({
         <primitive object={sunLight} />
         <primitive object={sunLight.target} />
 
-        <LightingRig lightingMode={lightingMode} sunLight={sunLight} />
+        <LightingRig
+          lightingMode={lightingMode}
+          graphicsQuality={graphicsQuality}
+        />
 
         <RoomArchitecture
           lightingMode={lightingMode}
+          graphicsQuality={graphicsQuality}
           showMarkers={showMarkers}
           hideLabels={hideLabels}
           highContrast={highContrast}
@@ -146,6 +196,7 @@ export function MuseumCanvas({
           stations={stations}
           activeStationId={activeStationId}
           lightingMode={lightingMode}
+          graphicsQuality={graphicsQuality}
           showMarkers={showMarkers}
           hideLabels={hideLabels}
           highContrast={highContrast}
@@ -169,6 +220,7 @@ export function MuseumCanvas({
           stations={stations}
           activeStationId={activeStationId}
           lightingMode={lightingMode}
+          graphicsQuality={graphicsQuality}
           showMarkers={showMarkers}
           hideLabels={hideLabels}
           highContrast={highContrast}
@@ -181,6 +233,7 @@ export function MuseumCanvas({
         <CenterPieces
           station8={station8}
           lightingMode={lightingMode}
+          graphicsQuality={graphicsQuality}
           activeStationId={activeStationId}
           showMarkers={showMarkers}
           hideLabels={hideLabels}
@@ -189,7 +242,6 @@ export function MuseumCanvas({
           onFocusPoint={onFocusPoint}
         />
 
-        {/* Station 9 Discreet Marker directly under the northern ceiling coffer rosette */}
         <StationHotspot
           position={station9.hotspotPosition}
           number={station9.number}
@@ -212,13 +264,22 @@ export function MuseumCanvas({
           isModalOpen={isModalOpen}
         />
 
-        <MuseumPostProcessing
+        {isHigh && (
+          <MuseumPostProcessing sunLight={sunLight} isEvening={isEvening} />
+        )}
+
+        <ScenePrewarmer
           sunLight={sunLight}
-          isEvening={isEvening}
+          lightingMode={lightingMode}
           graphicsQuality={graphicsQuality}
+          showMarkers={showMarkers}
+          highContrast={highContrast}
+          isIntroActive={isIntroActive}
+          isModalOpen={isModalOpen}
+          activeStationId={activeStationId}
         />
 
-        <ScenePrewarmer />
+        <RendererMetricsProbe />
       </Canvas>
     </div>
   );

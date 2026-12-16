@@ -1,11 +1,27 @@
-import { Component, type ReactNode, Suspense, useMemo } from 'react';
+import { Component, type ReactNode, Suspense, useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import type { GraphicsQuality } from '../../types/museum';
 
 useGLTF.setDecoderPath('/draco/');
 
 const noRaycast = () => null;
 const HIGH_POLY_TRI_THRESHOLD = 80000;
+
+const modelMountListeners = new Set<() => void>();
+
+export function subscribeModelMounts(cb: () => void): () => void {
+  modelMountListeners.add(cb);
+  return () => {
+    modelMountListeners.delete(cb);
+  };
+}
+
+function notifyModelMounted() {
+  for (const cb of modelMountListeners) {
+    cb();
+  }
+}
 
 interface ErrorBoundaryProps {
   fallback: ReactNode;
@@ -44,6 +60,7 @@ interface InnerNormalizedGltfProps {
   position?: [number, number, number];
   castShadow?: boolean;
   receiveShadow?: boolean;
+  graphicsQuality?: GraphicsQuality;
   materialTweaks?: (mesh: THREE.Mesh) => void;
 }
 
@@ -60,6 +77,7 @@ function InnerNormalizedGltf({
   position = [0, 0, 0],
   castShadow = true,
   receiveShadow = true,
+  graphicsQuality = 'high',
   materialTweaks,
 }: InnerNormalizedGltfProps) {
   const gltf = useGLTF(url, '/draco/');
@@ -195,6 +213,21 @@ function InnerNormalizedGltf({
           if (std.normalMap) std.normalMap.anisotropy = 8;
           if (std.roughnessMap) std.roughnessMap.anisotropy = 8;
           if (std.metalnessMap) std.metalnessMap.anisotropy = 8;
+
+          const phys = mat as THREE.MeshPhysicalMaterial;
+          if (phys.isMeshPhysicalMaterial) {
+            if (phys.transmission > 0) {
+              phys.transmission = 0;
+              phys.transparent = true;
+              phys.opacity = Math.min(phys.opacity ?? 1, 0.45);
+              phys.needsUpdate = true;
+            }
+            if (graphicsQuality === 'laptop') {
+              phys.clearcoat = 0;
+              phys.sheen = 0;
+              phys.needsUpdate = true;
+            }
+          }
         });
 
         if (materialTweaks) {
@@ -210,6 +243,7 @@ function InnerNormalizedGltf({
     centerPlanarByBottomSliceRatio,
     disableMeshRaycast,
     gltf.scene,
+    graphicsQuality,
     materialTweaks,
     nodeName,
     receiveShadow,
@@ -217,6 +251,10 @@ function InnerNormalizedGltf({
     targetMaxPlanarSpan,
     verticalAnchor,
   ]);
+
+  useEffect(() => {
+    notifyModelMounted();
+  }, [wrapperGroup]);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>

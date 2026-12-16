@@ -62,7 +62,7 @@ export function CameraRig({
   isIntroActive,
   isModalOpen,
 }: CameraRigProps) {
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
 
   const currentPosRef = useRef(
     new THREE.Vector3(desiredPosition[0], EYE_Y, desiredPosition[2])
@@ -121,7 +121,20 @@ export function CameraRig({
     const persp = camera as THREE.PerspectiveCamera;
     persp.fov = desiredFov;
     persp.updateProjectionMatrix();
-  }, [camera, desiredFov, desiredPosition, desiredTarget]);
+    invalidate();
+  }, [camera, desiredFov, desiredPosition, desiredTarget, invalidate]);
+
+  // Static center-overview pose while intro is active (0 FPS at idle)
+  useEffect(() => {
+    if (!isIntroActive) return;
+    camera.rotation.order = 'YXZ';
+    const introPos = new THREE.Vector3(0, EYE_Y, 3.2);
+    const introLook = new THREE.Vector3(0, 1.85, -4.5);
+    const { yaw, pitch } = computeYawPitch(introPos, introLook);
+    camera.position.copy(introPos);
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    invalidate();
+  }, [camera, invalidate, isIntroActive]);
 
   // Preset camera glide (station / zone / floor plan / wall focus)
   useEffect(() => {
@@ -147,7 +160,8 @@ export function CameraRig({
     targetFovRef.current = THREE.MathUtils.clamp(desiredFov, MIN_FOV, MAX_FOV);
     isGlidingPoseRef.current = true;
     isWalkingFloorRef.current = false;
-  }, [desiredFov, desiredPosition, desiredTarget, transitionKey]);
+    invalidate();
+  }, [desiredFov, desiredPosition, desiredTarget, invalidate, transitionKey]);
 
   // Floor click walk glide with smooth AABB sliding (optional wall look target)
   useEffect(() => {
@@ -161,28 +175,15 @@ export function CameraRig({
     stallFramesRef.current = 0;
     isWalkingFloorRef.current = true;
     isGlidingPoseRef.current = false;
-  }, [walkKey, walkLookTarget, walkTarget]);
+    invalidate();
+  }, [invalidate, walkKey, walkLookTarget, walkTarget]);
 
-  // Pointer look drag (zero inertia/after-drift) + Wheel FOV zoom on canvas element
+  // Pointer look drag (mouse + touch) + PointerLock + Wheel FOV zoom
   useEffect(() => {
     const dom = gl.domElement;
 
-    const onPointerDown = (e: PointerEvent) => {
-      if (isIntroActive || isModalOpen || e.button !== 0) return;
-      isDraggingRef.current = true;
-      dragDistanceRef.current = 0;
-      lastPointerRef.current = { x: e.clientX, y: e.clientY };
-      targetYawRef.current = currentYawRef.current;
-      targetPitchRef.current = currentPitchRef.current;
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (!isDraggingRef.current || isIntroActive || isModalOpen) return;
-      const dx = e.clientX - lastPointerRef.current.x;
-      const dy = e.clientY - lastPointerRef.current.y;
-      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    const applyLookDelta = (dx: number, dy: number) => {
       dragDistanceRef.current += Math.hypot(dx, dy);
-
       if (dragDistanceRef.current > 2) {
         isGlidingPoseRef.current = false;
         isWalkingFloorRef.current = false;
@@ -201,6 +202,34 @@ export function CameraRig({
       currentPitchRef.current = nextPitch;
       targetPitchRef.current = nextPitch;
       camera.rotation.set(nextPitch, nextYaw, 0, 'YXZ');
+      invalidate();
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (isIntroActive || isModalOpen) return;
+      if (e.pointerType !== 'touch' && e.button !== 0) return;
+      isDraggingRef.current = true;
+      dragDistanceRef.current = 0;
+      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+      targetYawRef.current = currentYawRef.current;
+      targetPitchRef.current = currentPitchRef.current;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (isIntroActive || isModalOpen) return;
+      if (document.pointerLockElement === dom) {
+        if (e.movementX !== 0 || e.movementY !== 0) {
+          applyLookDelta(-e.movementX, -e.movementY);
+        }
+        return;
+      }
+      if (!isDraggingRef.current) return;
+      const dx = e.clientX - lastPointerRef.current.x;
+      const dy = e.clientY - lastPointerRef.current.y;
+      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+      if (dx !== 0 || dy !== 0) {
+        applyLookDelta(dx, dy);
+      }
     };
 
     const stopDragging = () => {
@@ -218,6 +247,7 @@ export function CameraRig({
         MIN_FOV,
         MAX_FOV
       );
+      invalidate();
     };
 
     dom.addEventListener('pointerdown', onPointerDown);
@@ -233,7 +263,7 @@ export function CameraRig({
       window.removeEventListener('pointercancel', stopDragging);
       dom.removeEventListener('wheel', onWheel);
     };
-  }, [camera, gl.domElement, isIntroActive, isModalOpen]);
+  }, [camera, gl.domElement, invalidate, isIntroActive, isModalOpen]);
 
   // WASD + Arrow keys smooth walking with AABB sliding
   useEffect(() => {
@@ -258,6 +288,7 @@ export function CameraRig({
         isGlidingPoseRef.current = false;
         isWalkingFloorRef.current = false;
         walkLookVecRef.current = null;
+        invalidate();
       }
     };
 
@@ -280,22 +311,17 @@ export function CameraRig({
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [isIntroActive, isModalOpen]);
+  }, [invalidate, isIntroActive, isModalOpen]);
 
-  useFrame(({ clock }, rawDelta) => {
+  useFrame((_, rawDelta) => {
+    if (isIntroActive) {
+      return;
+    }
+
     const delta = Math.min(rawDelta, 0.05);
     const persp = camera as THREE.PerspectiveCamera;
     camera.rotation.order = 'YXZ';
-
-    if (isIntroActive) {
-      const t = clock.getElapsedTime();
-      const swayX = Math.sin(t * 0.2) * 0.9;
-      camera.position.set(swayX, EYE_Y, 3.2);
-      const look = new THREE.Vector3(swayX * 0.35, 1.85, -4.5);
-      const { yaw, pitch } = computeYawPitch(camera.position, look);
-      camera.rotation.set(pitch, yaw, 0, 'YXZ');
-      return;
-    }
+    let needsNextFrame = false;
 
     if (isGlidingPoseRef.current) {
       const elapsed = performance.now() - glideStartTimeRef.current;
@@ -333,17 +359,26 @@ export function CameraRig({
         currentYawRef.current = targetYawRef.current;
         currentPitchRef.current = targetPitchRef.current;
         currentFovRef.current = targetFovRef.current;
+        persp.fov = currentFovRef.current;
+        persp.updateProjectionMatrix();
         isGlidingPoseRef.current = false;
+      } else {
+        needsNextFrame = true;
       }
     } else {
-      // Smooth FOV zoom
-      const fovAlpha = 1 - Math.exp(-9 * delta);
-      if (Math.abs(currentFovRef.current - targetFovRef.current) > 0.02) {
+      const fovDiff = Math.abs(currentFovRef.current - targetFovRef.current);
+      if (fovDiff > 0.02) {
+        const fovAlpha = 1 - Math.exp(-9 * delta);
         currentFovRef.current = THREE.MathUtils.lerp(
           currentFovRef.current,
           targetFovRef.current,
           fovAlpha
         );
+        if (Math.abs(currentFovRef.current - targetFovRef.current) <= 0.02) {
+          currentFovRef.current = targetFovRef.current;
+        } else {
+          needsNextFrame = true;
+        }
         persp.fov = currentFovRef.current;
         persp.updateProjectionMatrix();
       }
@@ -377,9 +412,12 @@ export function CameraRig({
             if (stallFramesRef.current >= 12) {
               isWalkingFloorRef.current = false;
               walkLookVecRef.current = null;
+            } else {
+              needsNextFrame = true;
             }
           } else {
             stallFramesRef.current = 0;
+            needsNextFrame = true;
           }
         }
 
@@ -402,16 +440,22 @@ export function CameraRig({
           );
           targetYawRef.current = currentYawRef.current;
           targetPitchRef.current = currentPitchRef.current;
+          if (
+            isWalkingFloorRef.current ||
+            Math.abs(nextYaw - currentYawRef.current) > 0.005 ||
+            Math.abs(pitch - currentPitchRef.current) > 0.005
+          ) {
+            needsNextFrame = true;
+          }
         } else {
           currentYawRef.current = targetYawRef.current;
           currentPitchRef.current = targetPitchRef.current;
         }
       } else {
-        // Zero damping on manual mouse look: yaw & pitch lock instantaneously
         currentYawRef.current = targetYawRef.current;
         currentPitchRef.current = targetPitchRef.current;
 
-        if (pressedKeysRef.current.size > 0) {
+        if (!isModalOpen && pressedKeysRef.current.size > 0) {
           const keys = pressedKeysRef.current;
           const yaw = currentYawRef.current;
           const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
@@ -433,6 +477,7 @@ export function CameraRig({
             );
             currentPosRef.current.set(nx, EYE_Y, nz);
           }
+          needsNextFrame = true;
         }
       }
     }
@@ -444,6 +489,10 @@ export function CameraRig({
       0,
       'YXZ'
     );
+
+    if (needsNextFrame) {
+      invalidate();
+    }
   });
 
   return null;

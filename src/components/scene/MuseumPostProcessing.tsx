@@ -13,21 +13,18 @@ import {
   VignetteEffect,
 } from 'postprocessing';
 import * as THREE from 'three';
-import { GodraysPass } from 'three-good-godrays';
-import type { GraphicsQuality } from '../../types/museum';
+import { GodraysPass, GodraysUpsampleQuality } from 'three-good-godrays';
 
 interface MuseumPostProcessingProps {
   sunLight: THREE.DirectionalLight;
   isEvening: boolean;
-  graphicsQuality: GraphicsQuality;
 }
 
 export function MuseumPostProcessing({
   sunLight,
   isEvening,
-  graphicsQuality,
 }: MuseumPostProcessingProps) {
-  const { gl, scene, camera, size, viewport } = useThree();
+  const { gl, scene, camera, size, viewport, invalidate } = useThree();
   const composerRef = useRef<EffectComposer | null>(null);
   const n8aoPassRef = useRef<N8AOPostPass | null>(null);
   const godraysPassRef = useRef<GodraysPass | null>(null);
@@ -36,6 +33,7 @@ export function MuseumPostProcessing({
   useEffect(() => {
     if (!gl || !scene || !camera) return;
 
+    gl.toneMapping = THREE.NoToneMapping;
     gl.toneMappingExposure = 0.84;
 
     let composer: EffectComposer | null = null;
@@ -49,11 +47,12 @@ export function MuseumPostProcessing({
 
       const n8aoPass = new N8AOPostPass(scene, camera, size.width, size.height);
       n8aoPass.setQualityMode('Medium');
+      n8aoPass.configuration.halfRes = true;
+      n8aoPass.configuration.transparencyAware = false;
       n8aoPass.configuration.gammaCorrection = false;
       n8aoPass.configuration.aoRadius = 0.72;
       n8aoPass.configuration.intensity = 2.05;
       n8aoPass.configuration.distanceFalloff = 0.85;
-      n8aoPass.enabled = graphicsQuality === 'high';
       composer.addPass(n8aoPass);
 
       const godraysPass = new GodraysPass(
@@ -64,12 +63,14 @@ export function MuseumPostProcessing({
           maxDensity: 0.3,
           distanceAttenuation: 2,
           color: new THREE.Color('#ffeed2'),
-          raymarchSteps: 40,
+          raymarchSteps: 26,
+          resolutionScale: 0.5,
+          upsampleQuality: GodraysUpsampleQuality.LOW,
           blur: true,
           gammaCorrection: false,
         }
       );
-      godraysPass.enabled = graphicsQuality === 'high' && !isEvening;
+      godraysPass.enabled = !isEvening;
       composer.addPass(godraysPass);
 
       const bloomEffect = new BloomEffect({
@@ -106,10 +107,11 @@ export function MuseumPostProcessing({
       n8aoPassRef.current = n8aoPass;
       godraysPassRef.current = godraysPass;
       fallbackModeRef.current = false;
+      invalidate();
     } catch {
       fallbackModeRef.current = true;
       gl.toneMapping = THREE.ACESFilmicToneMapping;
-      gl.toneMappingExposure = 0.84;
+      gl.toneMappingExposure = 0.92;
       if (composer) {
         composer.dispose();
       }
@@ -125,28 +127,31 @@ export function MuseumPostProcessing({
       }
       n8aoPassRef.current = null;
       godraysPassRef.current = null;
+      gl.toneMapping = THREE.ACESFilmicToneMapping;
+      gl.toneMappingExposure = 0.92;
+      invalidate();
     };
-  }, [camera, gl, scene, sunLight]);
+  }, [camera, gl, invalidate, scene, sunLight]);
 
   useEffect(() => {
-    const isHigh = graphicsQuality === 'high';
-    if (n8aoPassRef.current) {
-      n8aoPassRef.current.enabled = isHigh;
-    }
     if (godraysPassRef.current) {
-      godraysPassRef.current.enabled = isHigh && !isEvening;
+      godraysPassRef.current.enabled = !isEvening;
+      invalidate();
     }
-  }, [graphicsQuality, isEvening]);
+  }, [invalidate, isEvening]);
 
   useEffect(() => {
     if (composerRef.current) {
       composerRef.current.setSize(size.width, size.height);
+      invalidate();
     }
-  }, [graphicsQuality, size.height, size.width, viewport.dpr]);
+  }, [invalidate, size.height, size.width, viewport.dpr]);
 
   useFrame((_, delta) => {
     gl.toneMappingExposure = 0.84;
     if (fallbackModeRef.current || !composerRef.current) {
+      gl.toneMapping = THREE.ACESFilmicToneMapping;
+      gl.toneMappingExposure = 0.92;
       gl.render(scene, camera);
       return;
     }
@@ -155,7 +160,7 @@ export function MuseumPostProcessing({
     } catch {
       fallbackModeRef.current = true;
       gl.toneMapping = THREE.ACESFilmicToneMapping;
-      gl.toneMappingExposure = 0.84;
+      gl.toneMappingExposure = 0.92;
       gl.render(scene, camera);
     }
   }, 1);

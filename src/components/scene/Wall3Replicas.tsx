@@ -1,5 +1,4 @@
 import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { LightingMode } from '../../types/museum';
 import { useMonolithicMarblePbr, usePbrTextureSet } from '../../utils/pbrTextures';
@@ -368,21 +367,7 @@ export function ValadierCandelabraReplica({
   const porphyryTexture = useMemo(() => getProceduralCanvasTexture('red-porphyry'), []);
   const lightRef = useRef<THREE.PointLight>(null);
   const isEvening = lightingMode === 'candlelight';
-
-  useFrame(({ clock }) => {
-    if (!lightRef.current) return;
-    if (!isEvening) {
-      lightRef.current.intensity = THREE.MathUtils.lerp(lightRef.current.intensity, 0.0, 0.12);
-      return;
-    }
-    const t = clock.getElapsedTime() + phaseOffset;
-    const target = 2.6 + Math.sin(t * 6.5) * 0.32;
-    lightRef.current.intensity = THREE.MathUtils.lerp(
-      lightRef.current.intensity,
-      target,
-      0.12
-    );
-  });
+  void phaseOffset;
 
   const { porphyryMat, giltBronzeMat, giltAccentMat, candleMat, flameMat } = useMemo(() => {
     const porphyry = new THREE.MeshStandardMaterial({

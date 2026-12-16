@@ -14,6 +14,10 @@ import type {
   StationId,
 } from './types/museum';
 import { clampToValidWalkPoint } from './utils/walkBounds';
+import {
+  detectInitialGraphicsQuality,
+  GRAPHICS_STORAGE_KEY,
+} from './utils/gpuDetect';
 import { MuseumCanvas } from './components/scene/MuseumCanvas';
 import { AnalogDigitalModal } from './components/ui/AnalogDigitalModal';
 import { BottomStationBar } from './components/ui/BottomStationBar';
@@ -22,6 +26,7 @@ import { ExhibitCardPanel } from './components/ui/ExhibitCardPanel';
 import { FloorPlanModal } from './components/ui/FloorPlanModal';
 import { IntroOverlay } from './components/ui/IntroOverlay';
 import { MaterialSampleToast } from './components/ui/MaterialSampleToast';
+import { PerfHudOverlay } from './components/ui/PerfHudOverlay';
 import { TopBar } from './components/ui/TopBar';
 import { WallTextModal } from './components/ui/WallTextModal';
 
@@ -30,29 +35,25 @@ type ActiveModal = 'wallText' | 'floorPlan' | 'analogDigital' | null;
 export function App() {
   const [isIntroActive, setIsIntroActive] = useState(true);
   const [lightingMode, setLightingMode] = useState<LightingMode>('daylight');
-  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() => {
-    try {
-      return window.localStorage.getItem('klassizismus-graphics-quality') === 'laptop'
-        ? 'laptop'
-        : 'high';
-    } catch {
-      return 'high';
-    }
-  });
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() =>
+    detectInitialGraphicsQuality()
+  );
   const [highContrast, setHighContrast] = useState(false);
   const [showMarkers, setShowMarkers] = useState(true);
   const [topBarCollapsed, setTopBarCollapsed] = useState(false);
 
-  const handleToggleGraphicsQuality = useCallback(() => {
-    setGraphicsQuality((prev) => {
-      const next: GraphicsQuality = prev === 'high' ? 'laptop' : 'high';
-      try {
-        window.localStorage.setItem('klassizismus-graphics-quality', next);
-      } catch {
-        // Ignore storage errors in restricted browsing modes
-      }
-      return next;
-    });
+  const showPerfHud = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('perf') === '1';
+  }, []);
+
+  const handleSelectGraphicsQuality = useCallback((next: GraphicsQuality) => {
+    setGraphicsQuality(next);
+    try {
+      window.localStorage.setItem(GRAPHICS_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage errors in restricted browsing modes
+    }
   }, []);
 
   const [activeZone, setActiveZone] = useState<RoomZoneId | null>('overview');
@@ -328,7 +329,7 @@ export function App() {
             onToggleLighting={() =>
               setLightingMode((m) => (m === 'daylight' ? 'candlelight' : 'daylight'))
             }
-            onToggleGraphicsQuality={handleToggleGraphicsQuality}
+            onSelectGraphicsQuality={handleSelectGraphicsQuality}
             onToggleMarkers={() => setShowMarkers((v) => !v)}
             onToggleHighContrast={() => setHighContrast((v) => !v)}
           />
@@ -456,6 +457,8 @@ export function App() {
           onJumpToMaterialStation={() => handleSelectStation('wedgwood-portland')}
         />
       )}
+
+      {showPerfHud && <PerfHudOverlay />}
     </div>
   );
 }
